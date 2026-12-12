@@ -98,3 +98,6 @@ class SQLiteStore:
             SearchHit(rows[i][0], rows[i][1], rows[i][2], float(scores[i]))
             for i in best
         ]
+
+    def close(self) -> None:
+        self._conn.close()
