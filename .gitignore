@@ -15,3 +15,5 @@ wheels/
 *.db
 .pytest_cache/
 .ruff_cache/
+
+uploads/
