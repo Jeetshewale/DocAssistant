@@ -36,6 +36,6 @@ def run_agent(
             output = execute_tool(call, tools)
             if on_tool_call:
                 on_tool_call(call, output)
-            results.append(ToolResult(name=call.name, output=output))
+            results.append(ToolResult(name=call.name, output=output, call_id=call.id))
         history.append(Message(role="tool", tool_results=results))
     raise MaxStepsExceededError(f"agent did not finish in {max_steps} steps")

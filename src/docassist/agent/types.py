@@ -7,12 +7,14 @@ from typing import Any, Literal
 class ToolCall:
     name: str
     args: dict[str, Any]
+    id: str = ""
 
 
 @dataclass
 class ToolResult:
     name: str
     output: str
+    call_id: str = ""
 
 
 @dataclass
