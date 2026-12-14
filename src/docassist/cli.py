@@ -1,12 +1,12 @@
 import sys
 from pathlib import Path
 
-from docassist.agent.gemini_llm import GeminiLLM
 from docassist.agent.loop import run_agent
 from docassist.agent.types import ToolCall
 from docassist.config import get_settings
 from docassist.documents.ingest import ingest_file
 from docassist.embeddings.gemini import GeminiEmbedder
+from docassist.llm.factory import build_llm
 from docassist.storage.sqlite_store import SQLiteStore
 from docassist.tools.basic import TOOLS
 from docassist.tools.search import make_search_tool
@@ -44,7 +44,7 @@ def main() -> None:
             print(f"ingested {name} as document {doc_id}")
         return
 
-    llm = GeminiLLM(api_key, settings.gemini_model, SYSTEM_PROMPT)
+    llm = build_llm(settings, SYSTEM_PROMPT)
     tools = {**TOOLS, "search_documents": make_search_tool(store, embedder)}
     print(run_agent(sys.argv[1], llm, tools, on_tool_call=_log))
 

@@ -1,11 +1,7 @@
 from collections.abc import Callable
-from typing import Protocol
 
 from docassist.agent.types import Message, Tool, ToolCall, ToolResult
-
-
-class LLM(Protocol):
-    def generate(self, history: list[Message], tools: list[Tool]) -> Message: ...
+from docassist.llm.base import LLM
 
 
 class MaxStepsExceededError(Exception):

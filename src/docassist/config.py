@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr
     gemini_model: str
     embedding_model: str
+    llm_backend: str = "gemini"
 
 
 @lru_cache
