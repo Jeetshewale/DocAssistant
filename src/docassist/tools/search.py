@@ -1,9 +1,9 @@
 from docassist.agent.types import Tool
 from docassist.embeddings.base import Embedder
-from docassist.storage.sqlite_store import SQLiteStore
+from docassist.storage.base import Store
 
 
-def make_search_tool(store: SQLiteStore, embedder: Embedder, top_k: int = 4) -> Tool:
+def make_search_tool(store: Store, embedder: Embedder, top_k: int = 4) -> Tool:
     def search_documents(query: str) -> str:
         hits = store.search(embedder.embed_query(query), top_k, embedder.model_name)
         if not hits:

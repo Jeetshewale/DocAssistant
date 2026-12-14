@@ -1,19 +1,11 @@
 import sqlite3
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
 
 from docassist.documents.chunking import Chunk
-
-
-@dataclass
-class SearchHit:
-    filename: str
-    page: int
-    text: str
-    score: float
+from docassist.storage.base import SearchHit
 
 
 class SQLiteStore:

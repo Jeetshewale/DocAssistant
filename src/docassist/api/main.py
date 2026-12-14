@@ -9,19 +9,19 @@ from docassist.config import get_settings
 from docassist.documents.ingest import ingest_file
 from docassist.embeddings.base import Embedder
 from docassist.embeddings.factory import build_embedder
-from docassist.storage.sqlite_store import SQLiteStore
+from docassist.storage.base import Store
+from docassist.storage.factory import build_store
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 UPLOAD_DIR = Path("uploads")
-DB_PATH = "docassist.db"
 # allowed extension -> the first bytes a real file of that type starts with
 ALLOWED = {".pdf": b"%PDF-", ".docx": b"PK"}
 
 app = FastAPI(title="Document Assistant")
 
 
-def get_store() -> Iterator[SQLiteStore]:
-    store = SQLiteStore(DB_PATH)
+def get_store() -> Iterator[Store]:
+    store = build_store(get_settings())
     try:
         yield store
     finally:
@@ -32,7 +32,7 @@ def get_embedder() -> Embedder:
     return build_embedder(get_settings())
 
 
-StoreDep = Annotated[SQLiteStore, Depends(get_store)]
+StoreDep = Annotated[Store, Depends(get_store)]
 EmbedderDep = Annotated[Embedder, Depends(get_embedder)]
 
 

@@ -7,11 +7,9 @@ from docassist.config import get_settings
 from docassist.documents.ingest import ingest_file
 from docassist.embeddings.factory import build_embedder
 from docassist.llm.factory import build_llm
-from docassist.storage.sqlite_store import SQLiteStore
+from docassist.storage.factory import build_store
 from docassist.tools.basic import TOOLS
 from docassist.tools.search import make_search_tool
-
-DB_PATH = "docassist.db"
 
 SYSTEM_PROMPT = (
     "You answer questions about the user's uploaded documents. "
@@ -34,7 +32,7 @@ def main() -> None:
             'Usage:\n  cli.py ingest FILE [FILE...]\n  cli.py "your question"'
         )
     settings = get_settings()
-    store = SQLiteStore(DB_PATH)
+    store = build_store(settings)
     embedder = build_embedder(settings)
 
     if sys.argv[1] == "ingest":

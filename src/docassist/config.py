@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     compat_api_key: SecretStr = SecretStr("ollama")
     embedding_backend: str = "gemini"
     local_embedding_model: str = ""
+    store_backend: str = "sqlite"
+    sqlite_path: str = "docassist.db"
 
 
 @lru_cache

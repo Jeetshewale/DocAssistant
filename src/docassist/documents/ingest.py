@@ -3,14 +3,14 @@ from pathlib import Path
 from docassist.documents.chunking import chunk_pages
 from docassist.documents.parsers import parse_docx, parse_pdf
 from docassist.embeddings.base import Embedder
-from docassist.storage.sqlite_store import SQLiteStore
+from docassist.storage.base import Store
 
 
 def ingest_file(
     path: str | Path,
     display_name: str,
     embedder: Embedder,
-    store: SQLiteStore,
+    store: Store,
 ) -> int:
     path = Path(path)
     suffix = path.suffix.lower()
