@@ -5,7 +5,7 @@ from docassist.agent.loop import run_agent
 from docassist.agent.types import ToolCall
 from docassist.config import get_settings
 from docassist.documents.ingest import ingest_file
-from docassist.embeddings.gemini import GeminiEmbedder
+from docassist.embeddings.factory import build_embedder
 from docassist.llm.factory import build_llm
 from docassist.storage.sqlite_store import SQLiteStore
 from docassist.tools.basic import TOOLS
@@ -34,9 +34,8 @@ def main() -> None:
             'Usage:\n  cli.py ingest FILE [FILE...]\n  cli.py "your question"'
         )
     settings = get_settings()
-    api_key = settings.gemini_api_key.get_secret_value()
     store = SQLiteStore(DB_PATH)
-    embedder = GeminiEmbedder(api_key, settings.embedding_model)
+    embedder = build_embedder(settings)
 
     if sys.argv[1] == "ingest":
         for name in sys.argv[2:]:

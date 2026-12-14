@@ -8,7 +8,7 @@ from fastapi import Depends, FastAPI, HTTPException, UploadFile
 from docassist.config import get_settings
 from docassist.documents.ingest import ingest_file
 from docassist.embeddings.base import Embedder
-from docassist.embeddings.gemini import GeminiEmbedder
+from docassist.embeddings.factory import build_embedder
 from docassist.storage.sqlite_store import SQLiteStore
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
@@ -29,10 +29,7 @@ def get_store() -> Iterator[SQLiteStore]:
 
 
 def get_embedder() -> Embedder:
-    settings = get_settings()
-    return GeminiEmbedder(
-        settings.gemini_api_key.get_secret_value(), settings.embedding_model
-    )
+    return build_embedder(get_settings())
 
 
 StoreDep = Annotated[SQLiteStore, Depends(get_store)]

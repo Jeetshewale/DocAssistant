@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     compat_base_url: str = "http://localhost:11434/v1"
     compat_model: str = ""
     compat_api_key: SecretStr = SecretStr("ollama")
+    embedding_backend: str = "gemini"
+    local_embedding_model: str = ""
 
 
 @lru_cache
