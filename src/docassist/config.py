@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     gemini_model: str
     embedding_model: str
     llm_backend: str = "gemini"
+    compat_base_url: str = "http://localhost:11434/v1"
+    compat_model: str = ""
+    compat_api_key: SecretStr = SecretStr("ollama")
 
 
 @lru_cache
