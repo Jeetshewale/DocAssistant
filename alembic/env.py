@@ -1,6 +1,6 @@
-from alembic import context
 from sqlalchemy import create_engine
 
+from alembic import context
 from docassist.config import get_settings
 from docassist.storage.models import Base
 

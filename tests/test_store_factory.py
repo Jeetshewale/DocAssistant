@@ -24,3 +24,8 @@ def test_sqlite_backend_builds(tmp_path):
     store = build_store(_settings("sqlite", sqlite_path=str(tmp_path / "t.db")))
     assert store.list_documents() == []
     store.close()
+
+
+def test_postgres_backend_requires_a_database_name():
+    with pytest.raises(ValueError, match="POSTGRES_DB"):
+        build_store(_settings("postgres"))

@@ -1,15 +1,37 @@
 import pytest
+from pydantic import ValidationError
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import OperationalError
 
+from docassist.config import get_settings
 from docassist.documents.chunking import Chunk
+from docassist.storage.models import Base
+from docassist.storage.postgres_store import PostgresStore
 from docassist.storage.sqlite_store import SQLiteStore
 
 
-@pytest.fixture(params=["sqlite"])
+@pytest.fixture(params=["sqlite", "postgres"])
 def store(request, tmp_path):
     if request.param == "sqlite":
         s = SQLiteStore(tmp_path / "contract.db")
+        yield s
+        s.close()
+        return
+
+    try:
+        url = get_settings().database_url.set(database="docassist_test")
+        engine = create_engine(url)
+        with engine.begin() as conn:
+            conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+    except (ValidationError, OperationalError):
+        pytest.skip("test Postgres database is not available")
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+    s = PostgresStore(url)
     yield s
     s.close()
+    Base.metadata.drop_all(engine)
+    engine.dispose()
 
 
 def _chunks():
