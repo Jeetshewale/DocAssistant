@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     mcp_server_args: list[str] = []
     mcp_allowed_tools: list[str] = []
 
+    # Skills
+    skills_dir: str = "skills"
+
     @property
     def database_url(self) -> URL:
         return URL.create(

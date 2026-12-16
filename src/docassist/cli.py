@@ -14,6 +14,7 @@ from docassist.embeddings.factory import build_embedder
 from docassist.llm.factory import build_llm
 from docassist.storage.factory import build_store
 from docassist.tools.registry import ToolContext, build_tools
+from docassist.agent.skills import SkillLibrary
 
 SYSTEM_PROMPT = (
     "You answer questions about the user's uploaded documents. "
@@ -45,8 +46,12 @@ def main() -> None:
             print(f"ingested {name} as document {doc_id}")
         return
 
-    llm = build_llm(settings, SYSTEM_PROMPT)
-    tools = build_tools(ToolContext(store=store, embedder=embedder))
+    skills = SkillLibrary(settings.skills_dir)
+    system_prompt = SYSTEM_PROMPT
+    if skills.names():
+        system_prompt += "\n\n" + skills.catalog()
+    llm = build_llm(settings, system_prompt)
+    tools = build_tools(ToolContext(store=store, embedder=embedder, skills=skills))
 
     source = None
     if settings.mcp_server_command:

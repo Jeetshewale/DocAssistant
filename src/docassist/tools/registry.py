@@ -10,6 +10,7 @@ from pydantic import BaseModel, create_model
 from docassist.agent.types import Risk, Tool
 from docassist.embeddings.base import Embedder
 from docassist.storage.base import Store
+from docassist.agent.skills import SkillLibrary
 
 DEFAULT_PACKAGE = "docassist.tools.builtin"
 
@@ -21,6 +22,7 @@ class ToolContext:
     store: Store | None = None
     embedder: Embedder | None = None
     top_k: int = 4
+    skills: SkillLibrary | None = None
 
 
 @dataclass
