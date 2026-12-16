@@ -1,3 +1,8 @@
+import os
+
+from mcp import StdioServerParameters
+
+from docassist.tools.mcp_client import MCPToolSource
 import sys
 from pathlib import Path
 
@@ -42,7 +47,21 @@ def main() -> None:
 
     llm = build_llm(settings, SYSTEM_PROMPT)
     tools = build_tools(ToolContext(store=store, embedder=embedder))
-    print(run_agent(sys.argv[1], llm, tools, on_tool_call=_log))
+
+    source = None
+    if settings.mcp_server_command:
+        params = StdioServerParameters(
+            command=settings.mcp_server_command,
+            args=settings.mcp_server_args,
+            cwd=os.getcwd(),
+        )
+        source = MCPToolSource(params, prefix="ext", allowed=settings.mcp_allowed_tools)
+        tools.update(source.tools())
+    try:
+        print(run_agent(sys.argv[1], llm, tools, on_tool_call=_log))
+    finally:
+        if source:
+            source.close()
 
 
 if __name__ == "__main__":

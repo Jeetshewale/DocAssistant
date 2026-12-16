@@ -6,17 +6,24 @@ from sqlalchemy.engine import URL
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env", extra="ignore", hide_input_in_errors=True
+    )
 
+    # LLM
     gemini_api_key: SecretStr
     gemini_model: str
-    embedding_model: str
     llm_backend: str = "gemini"
     compat_base_url: str = "http://localhost:11434/v1"
     compat_model: str = ""
     compat_api_key: SecretStr = SecretStr("ollama")
+
+    # Embeddings
+    embedding_model: str
     embedding_backend: str = "gemini"
     local_embedding_model: str = ""
+
+    # Storage
     store_backend: str = "sqlite"
     sqlite_path: str = "docassist.db"
     postgres_user: str = ""
@@ -24,6 +31,11 @@ class Settings(BaseSettings):
     postgres_db: str = ""
     postgres_host: str = "127.0.0.1"
     postgres_port: int = 5432
+
+    # External MCP server (optional)
+    mcp_server_command: str = ""
+    mcp_server_args: list[str] = []
+    mcp_allowed_tools: list[str] = []
 
     @property
     def database_url(self) -> URL:
