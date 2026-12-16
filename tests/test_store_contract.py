@@ -1,3 +1,5 @@
+import threading
+
 import pytest
 from pydantic import ValidationError
 from sqlalchemy import create_engine, text
@@ -61,3 +63,12 @@ def test_top_k_limits_results(store):
     doc_id = store.add_document("a.pdf")
     store.add_chunks(doc_id, _chunks(), [[1.0, 0.0], [0.0, 1.0]], "m")
     assert len(store.search([1.0, 0.0], 1, "m")) == 1
+
+
+def test_store_can_be_used_from_another_thread(store):
+    doc_id = store.add_document("a.pdf")
+    results = []
+    worker = threading.Thread(target=lambda: results.append(store.list_documents()))
+    worker.start()
+    worker.join()
+    assert results == [[(doc_id, "a.pdf")]]
