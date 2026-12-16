@@ -1,20 +1,21 @@
+import getpass
 import os
-
-from mcp import StdioServerParameters
-
-from docassist.tools.mcp_client import MCPToolSource
 import sys
 from pathlib import Path
 
+from mcp import StdioServerParameters
+
 from docassist.agent.loop import run_agent
+from docassist.agent.skills import SkillLibrary
 from docassist.agent.types import ToolCall
+from docassist.auth.users import build_user_repository
 from docassist.config import get_settings
 from docassist.documents.ingest import ingest_file
 from docassist.embeddings.factory import build_embedder
 from docassist.llm.factory import build_llm
 from docassist.storage.factory import build_store
+from docassist.tools.mcp_client import MCPToolSource
 from docassist.tools.registry import ToolContext, build_tools
-from docassist.agent.skills import SkillLibrary
 
 SYSTEM_PROMPT = (
     "You answer questions about the user's uploaded documents. "
@@ -37,6 +38,12 @@ def main() -> None:
             'Usage:\n  cli.py ingest FILE [FILE...]\n  cli.py "your question"'
         )
     settings = get_settings()
+    if sys.argv[1] == "create-user":
+        username, role = sys.argv[2], sys.argv[3]
+        password = getpass.getpass("Password (at least 12 characters): ")
+        user = build_user_repository(settings).create(username, password, role)
+        print(f"created user {user.username!r} with role {user.role!r}")
+        return
     store = build_store(settings)
     embedder = build_embedder(settings)
 

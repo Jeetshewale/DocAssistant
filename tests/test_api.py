@@ -6,6 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from docassist.api import main
+from docassist.api.auth import get_current_user
+from docassist.auth.users import User
 from docassist.storage.sqlite_store import SQLiteStore
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -41,6 +43,9 @@ def client(tmp_path, monkeypatch):
 
     main.app.dependency_overrides[main.get_store] = store_override
     main.app.dependency_overrides[main.get_embedder] = FakeEmbedder
+    main.app.dependency_overrides[get_current_user] = lambda: User(
+        1, "admin", "admin", True
+    )
     yield TestClient(main.app)
     main.app.dependency_overrides.clear()
 

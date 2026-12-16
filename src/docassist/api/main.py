@@ -5,6 +5,9 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, UploadFile
 
+from docassist.api.auth import CurrentUser, require_role
+from docassist.api.auth import router as auth_router
+from docassist.auth.users import User
 from docassist.config import get_settings
 from docassist.documents.ingest import ingest_file
 from docassist.embeddings.base import Embedder
@@ -18,6 +21,7 @@ UPLOAD_DIR = Path("uploads")
 ALLOWED = {".pdf": b"%PDF-", ".docx": b"PK"}
 
 app = FastAPI(title="Document Assistant")
+app.include_router(auth_router)
 
 
 def get_store() -> Iterator[Store]:
@@ -34,10 +38,13 @@ def get_embedder() -> Embedder:
 
 StoreDep = Annotated[Store, Depends(get_store)]
 EmbedderDep = Annotated[Embedder, Depends(get_embedder)]
+EditorDep = Annotated[User, Depends(require_role("admin", "editor"))]
 
 
 @app.post("/documents", status_code=201)
-def upload_document(file: UploadFile, store: StoreDep, embedder: EmbedderDep):
+def upload_document(
+    user: EditorDep, file: UploadFile, store: StoreDep, embedder: EmbedderDep
+):
     original_name = Path(file.filename or "").name  # for display only
     suffix = Path(original_name).suffix.lower()
     if suffix not in ALLOWED:
@@ -61,5 +68,5 @@ def upload_document(file: UploadFile, store: StoreDep, embedder: EmbedderDep):
 
 
 @app.get("/documents")
-def list_documents(store: StoreDep):
+def list_documents(user: CurrentUser, store: StoreDep):
     return [{"id": i, "filename": name} for i, name in store.list_documents()]

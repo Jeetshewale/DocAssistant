@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     # Skills
     skills_dir: str = "skills"
 
+    # Auth
+    jwt_secret: SecretStr = SecretStr("")
+    jwt_expire_minutes: int = 30
+
     @property
     def database_url(self) -> URL:
         return URL.create(
