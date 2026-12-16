@@ -4,7 +4,7 @@ from pathlib import Path
 
 from docassist.documents.ingest import ingest_file
 from docassist.storage.sqlite_store import SQLiteStore
-from docassist.tools.search import make_search_tool
+from docassist.tools.registry import ToolContext, build_tools
 
 FIXTURES = Path(__file__).parent / "fixtures"
 DIMS = 256
@@ -63,11 +63,12 @@ def test_unsupported_file_type_is_rejected():
 
 def test_search_tool_returns_cited_passages():
     store, embedder = _store_with_sample()
-    tool = make_search_tool(store, embedder, top_k=1)
-    out = tool.func(query="sick leave doctor note")
+    tools = build_tools(ToolContext(store=store, embedder=embedder, top_k=1))
+    out = tools["search_documents"].func(query="sick leave doctor note")
     assert "[sample.pdf p.2]" in out
 
 
 def test_search_tool_on_empty_store():
-    tool = make_search_tool(SQLiteStore(":memory:"), FakeEmbedder())
-    assert "No relevant" in tool.func(query="anything")
+    ctx = ToolContext(store=SQLiteStore(":memory:"), embedder=FakeEmbedder())
+    out = build_tools(ctx)["search_documents"].func(query="anything")
+    assert "No relevant" in out

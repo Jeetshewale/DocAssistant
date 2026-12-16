@@ -8,8 +8,7 @@ from docassist.documents.ingest import ingest_file
 from docassist.embeddings.factory import build_embedder
 from docassist.llm.factory import build_llm
 from docassist.storage.factory import build_store
-from docassist.tools.basic import TOOLS
-from docassist.tools.search import make_search_tool
+from docassist.tools.registry import ToolContext, build_tools
 
 SYSTEM_PROMPT = (
     "You answer questions about the user's uploaded documents. "
@@ -42,7 +41,7 @@ def main() -> None:
         return
 
     llm = build_llm(settings, SYSTEM_PROMPT)
-    tools = {**TOOLS, "search_documents": make_search_tool(store, embedder)}
+    tools = build_tools(ToolContext(store=store, embedder=embedder))
     print(run_agent(sys.argv[1], llm, tools, on_tool_call=_log))
 
 

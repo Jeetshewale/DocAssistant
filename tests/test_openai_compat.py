@@ -3,7 +3,9 @@ from types import SimpleNamespace as NS
 
 from docassist.agent.types import Message, ToolCall, ToolResult
 from docassist.llm.openai_compat import OpenAICompatLLM, to_openai_messages
-from docassist.tools.basic import TOOLS
+from docassist.tools.registry import ToolContext, build_tools
+
+TOOLS = build_tools(ToolContext())
 
 
 class FakeCompletions:

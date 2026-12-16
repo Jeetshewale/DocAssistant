@@ -2,7 +2,10 @@ import pytest
 
 from docassist.agent.loop import MaxStepsExceededError, run_agent
 from docassist.agent.types import Message, Tool, ToolCall
-from docassist.tools.basic import TOOLS, calculator
+from docassist.tools.builtin.basic import calculator
+from docassist.tools.registry import ToolContext, build_tools
+
+TOOLS = build_tools(ToolContext())
 
 
 class FakeLLM:

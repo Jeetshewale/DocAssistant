@@ -2,6 +2,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+Risk = Literal["read", "write", "dangerous"]
+
 
 @dataclass
 class ToolCall:
@@ -32,3 +34,4 @@ class Tool:
     description: str
     parameters: dict[str, Any]  # JSON-schema style
     func: Callable[..., Any]
+    risk: Risk = "read"
