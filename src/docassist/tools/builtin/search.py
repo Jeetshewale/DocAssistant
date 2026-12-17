@@ -19,7 +19,10 @@ def search_documents(
     if ctx.store is None or ctx.embedder is None:
         raise RuntimeError("search_documents needs a store and an embedder")
     hits = ctx.store.search(
-        ctx.embedder.embed_query(query), ctx.top_k, ctx.embedder.model_name
+        ctx.embedder.embed_query(query),
+        ctx.top_k,
+        ctx.embedder.model_name,
+        ctx.access,
     )
     if not hits:
         return "No relevant passages found."

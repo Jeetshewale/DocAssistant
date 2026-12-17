@@ -16,6 +16,7 @@ from docassist.llm.factory import build_llm
 from docassist.storage.factory import build_store
 from docassist.tools.mcp_client import MCPToolSource
 from docassist.tools.registry import ToolContext
+from docassist.storage.base import Access
 
 USAGE = (
     "Usage:\n"
@@ -48,14 +49,17 @@ def main() -> None:
 
     if sys.argv[1] == "ingest":
         for name in sys.argv[2:]:
-            doc_id = ingest_file(name, Path(name).name, embedder, store)
+            doc_id = ingest_file(name, Path(name).name, embedder, store, shared=True)
             print(f"ingested {name} as document {doc_id}")
         store.close()
         return
 
     skills = SkillLibrary(settings.skills_dir)
     llm = build_llm(settings, build_system_prompt(skills))
-    ctx = ToolContext(store=store, embedder=embedder, skills=skills)
+    access = (
+        Access.everything() if settings.cli_role == "admin" else Access.shared_only()
+    )
+    ctx = ToolContext(store=store, embedder=embedder, skills=skills, access=access)
 
     source = None
     extra_tools = {}

@@ -11,6 +11,8 @@ def ingest_file(
     display_name: str,
     embedder: Embedder,
     store: Store,
+    owner_id: int | None = None,
+    shared: bool = False,
 ) -> int:
     path = Path(path)
     suffix = path.suffix.lower()
@@ -23,6 +25,6 @@ def ingest_file(
 
     chunks = chunk_pages(pages)
     vectors = embedder.embed_documents([c.text for c in chunks])
-    document_id = store.add_document(display_name)
+    document_id = store.add_document(display_name, owner_id=owner_id, shared=shared)
     store.add_chunks(document_id, chunks, vectors, embedder.model_name)
     return document_id

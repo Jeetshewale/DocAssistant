@@ -9,6 +9,7 @@ from docassist.mcp_server import create_server
 from docassist.storage.sqlite_store import SQLiteStore
 from docassist.tools.mcp_client import MCPToolSource
 from docassist.tools.registry import ToolContext
+from docassist.storage.base import Access
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -33,7 +34,9 @@ class FakeEmbedder:
 def server():
     store, embedder = SQLiteStore(":memory:"), FakeEmbedder()
     ingest_file(FIXTURES / "sample.pdf", "sample.pdf", embedder, store)
-    return create_server(ToolContext(store=store, embedder=embedder, top_k=1))
+    return create_server(
+        ToolContext(store=store, embedder=embedder, top_k=1, access=Access.everything())
+    )
 
 
 def test_allowed_tool_is_exposed_with_prefix_and_label(server):

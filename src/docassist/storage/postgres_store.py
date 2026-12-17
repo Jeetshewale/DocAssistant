@@ -1,10 +1,19 @@
-from sqlalchemy import create_engine, select
+from sqlalchemy import ColumnElement, create_engine, or_, select, true
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import sessionmaker
 
 from docassist.documents.chunking import Chunk
-from docassist.storage.base import SearchHit
+from docassist.storage.base import Access, SearchHit
 from docassist.storage.models import ChunkRow, DocumentRow
+
+
+def _visible(access: Access) -> ColumnElement[bool]:
+    """The condition for documents this caller may read."""
+    if access.see_all:
+        return true()
+    if access.user_id is None:
+        return DocumentRow.is_shared.is_(True)
+    return or_(DocumentRow.is_shared.is_(True), DocumentRow.owner_id == access.user_id)
 
 
 class PostgresStore:
@@ -12,9 +21,11 @@ class PostgresStore:
         self._engine = create_engine(url)
         self._sessions = sessionmaker(self._engine, expire_on_commit=False)
 
-    def add_document(self, filename: str) -> int:
+    def add_document(
+        self, filename: str, owner_id: int | None = None, shared: bool = False
+    ) -> int:
         with self._sessions.begin() as session:
-            row = DocumentRow(filename=filename)
+            row = DocumentRow(filename=filename, owner_id=owner_id, is_shared=shared)
             session.add(row)
             session.flush()  # assigns the id
             return row.id
@@ -40,13 +51,17 @@ class PostgresStore:
         with self._sessions.begin() as session:
             session.add_all(rows)
 
-    def list_documents(self) -> list[tuple[int, str]]:
-        stmt = select(DocumentRow.id, DocumentRow.filename).order_by(DocumentRow.id)
+    def list_documents(self, access: Access) -> list[tuple[int, str]]:
+        stmt = (
+            select(DocumentRow.id, DocumentRow.filename)
+            .where(_visible(access))
+            .order_by(DocumentRow.id)
+        )
         with self._sessions() as session:
             return [(r.id, r.filename) for r in session.execute(stmt)]
 
     def search(
-        self, query_vector: list[float], top_k: int, model_name: str
+        self, query_vector: list[float], top_k: int, model_name: str, access: Access
     ) -> list[SearchHit]:
         distance = ChunkRow.embedding.cosine_distance(query_vector)
         stmt = (
@@ -57,7 +72,7 @@ class PostgresStore:
                 distance.label("distance"),
             )
             .join(DocumentRow, DocumentRow.id == ChunkRow.document_id)
-            .where(ChunkRow.embedding_model == model_name)
+            .where(ChunkRow.embedding_model == model_name, _visible(access))
             .order_by(distance)
             .limit(top_k)
         )

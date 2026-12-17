@@ -5,6 +5,7 @@ from pathlib import Path
 from docassist.documents.ingest import ingest_file
 from docassist.storage.sqlite_store import SQLiteStore
 from docassist.tools.registry import ToolContext, build_tools
+from docassist.storage.base import Access
 
 FIXTURES = Path(__file__).parent / "fixtures"
 DIMS = 256
@@ -35,20 +36,32 @@ def _store_with_sample() -> tuple[SQLiteStore, FakeEmbedder]:
 
 def test_sick_leave_question_finds_page_2():
     store, embedder = _store_with_sample()
-    hits = store.search(embedder.embed_query("sick leave doctor note"), 1, "fake")
+    hits = store.search(
+        embedder.embed_query("sick leave doctor note"), 1, "fake", Access.everything()
+    )
     assert hits[0].page == 2
     assert hits[0].filename == "sample.pdf"
 
 
 def test_vacation_question_finds_page_1():
     store, embedder = _store_with_sample()
-    hits = store.search(embedder.embed_query("vacation days carried over"), 1, "fake")
+    hits = store.search(
+        embedder.embed_query("vacation days carried over"),
+        1,
+        "fake",
+        Access.everything(),
+    )
     assert hits[0].page == 1
 
 
 def test_other_embedding_model_is_not_searched():
     store, embedder = _store_with_sample()
-    assert store.search(embedder.embed_query("vacation"), 3, "some-other-model") == []
+    assert (
+        store.search(
+            embedder.embed_query("vacation"), 3, "some-other-model", Access.everything()
+        )
+        == []
+    )
 
 
 def test_unsupported_file_type_is_rejected():
@@ -63,7 +76,9 @@ def test_unsupported_file_type_is_rejected():
 
 def test_search_tool_returns_cited_passages():
     store, embedder = _store_with_sample()
-    tools = build_tools(ToolContext(store=store, embedder=embedder, top_k=1))
+    tools = build_tools(
+        ToolContext(store=store, embedder=embedder, top_k=1, access=Access.everything())
+    )
     out = tools["search_documents"].func(query="sick leave doctor note")
     assert "[sample.pdf p.2]" in out
 

@@ -2,6 +2,7 @@ import logging
 from dataclasses import replace
 from typing import Any
 
+from docassist.storage.base import Access
 from docassist.agent.types import Risk, Tool
 
 log = logging.getLogger("docassist.security")
@@ -39,3 +40,8 @@ def tools_for_role(tools: dict[str, Tool], role: str) -> dict[str, Tool]:
         for name, tool in tools.items()
         if is_allowed(role, tool.risk)
     }
+
+
+def document_access(user_id: int, role: str) -> Access:
+    """Admins read everything. Everyone else reads their own and shared documents."""
+    return Access(user_id=user_id, see_all=role == "admin")

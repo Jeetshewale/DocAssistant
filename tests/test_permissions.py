@@ -4,6 +4,7 @@ from docassist.agent.loop import run_agent
 from docassist.agent.types import Message, Tool, ToolCall
 from docassist.auth.permissions import (
     ROLE_RISKS,
+    document_access,
     guard_tool,
     is_allowed,
     tools_for_role,
@@ -84,3 +85,9 @@ def test_model_cannot_run_a_hidden_tool_however_it_asks():
     )
     assert ran == []
     assert "unknown tool" in outputs[0]
+
+
+def test_document_access_by_role():
+    assert document_access(1, "admin").see_all
+    viewer = document_access(2, "viewer")
+    assert not viewer.see_all and viewer.user_id == 2

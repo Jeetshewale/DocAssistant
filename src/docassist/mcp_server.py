@@ -4,6 +4,7 @@ from docassist.config import get_settings
 from docassist.embeddings.factory import build_embedder
 from docassist.storage.factory import build_store
 from docassist.tools.registry import ToolContext, build_tools
+from docassist.storage.base import Access
 
 
 def create_server(ctx: ToolContext) -> MCPServer:
@@ -22,7 +23,11 @@ def create_server(ctx: ToolContext) -> MCPServer:
 
 def main() -> None:
     settings = get_settings()
-    ctx = ToolContext(store=build_store(settings), embedder=build_embedder(settings))
+    ctx = ToolContext(
+        store=build_store(settings),
+        embedder=build_embedder(settings),
+        access=Access.shared_only(),
+    )
     create_server(ctx).run()  # stdio transport: talks over stdin and stdout
 
 

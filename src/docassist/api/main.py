@@ -22,6 +22,7 @@ from docassist.llm.factory import build_llm
 from docassist.storage.base import Store
 from docassist.storage.factory import build_store
 from docassist.tools.registry import ToolContext
+from docassist.auth.permissions import document_access
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 UPLOAD_DIR = Path("uploads")
@@ -78,7 +79,11 @@ class AskResponse(BaseModel):
 
 @app.post("/documents", status_code=201)
 def upload_document(
-    user: EditorDep, file: UploadFile, store: StoreDep, embedder: EmbedderDep
+    user: EditorDep,
+    file: UploadFile,
+    store: StoreDep,
+    embedder: EmbedderDep,
+    shared: bool = False,
 ):
     original_name = Path(file.filename or "").name  # for display only
     suffix = Path(original_name).suffix.lower()
@@ -95,7 +100,9 @@ def upload_document(
     saved = UPLOAD_DIR / f"{uuid.uuid4().hex}{suffix}"
     saved.write_bytes(data)
     try:
-        document_id = ingest_file(saved, original_name, embedder, store)
+        document_id = ingest_file(
+            saved, original_name, embedder, store, owner_id=user.id, shared=shared
+        )
     except ValueError as exc:
         saved.unlink(missing_ok=True)
         raise HTTPException(422, str(exc)) from exc
@@ -104,7 +111,8 @@ def upload_document(
 
 @app.get("/documents")
 def list_documents(user: CurrentUser, store: StoreDep):
-    return [{"id": i, "filename": name} for i, name in store.list_documents()]
+    access = document_access(user.id, user.role)
+    return [{"id": i, "filename": name} for i, name in store.list_documents(access)]
 
 
 @app.post("/ask", response_model=AskResponse)
@@ -117,7 +125,12 @@ def ask_question(
     llm: LLMDep,
 ):
     calls: list[dict[str, Any]] = []
-    ctx = ToolContext(store=store, embedder=embedder, skills=skills)
+    ctx = ToolContext(
+        store=store,
+        embedder=embedder,
+        skills=skills,
+        access=document_access(user.id, user.role),
+    )
     try:
         answer = ask(
             body.question,

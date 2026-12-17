@@ -2,6 +2,7 @@ import pytest
 
 from docassist.config import Settings
 from docassist.storage.factory import build_store
+from docassist.storage.base import Access
 
 
 def _settings(backend: str, **extra) -> Settings:
@@ -22,7 +23,7 @@ def test_unknown_store_backend_is_rejected():
 
 def test_sqlite_backend_builds(tmp_path):
     store = build_store(_settings("sqlite", sqlite_path=str(tmp_path / "t.db")))
-    assert store.list_documents() == []
+    assert store.list_documents(Access.everything()) == []
     store.close()
 
 
