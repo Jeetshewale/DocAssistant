@@ -6,10 +6,10 @@ import pytest
 
 from docassist.documents.ingest import ingest_file
 from docassist.mcp_server import create_server
+from docassist.storage.base import Access
 from docassist.storage.sqlite_store import SQLiteStore
 from docassist.tools.mcp_client import MCPToolSource
 from docassist.tools.registry import ToolContext
-from docassist.storage.base import Access
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

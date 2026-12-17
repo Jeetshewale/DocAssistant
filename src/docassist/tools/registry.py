@@ -2,7 +2,7 @@ import importlib
 import inspect
 import pkgutil
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, get_type_hints
 
 from pydantic import BaseModel, create_model
@@ -23,7 +23,7 @@ class ToolContext:
     embedder: Embedder | None = None
     top_k: int = 4
     skills: SkillLibrary | None = None
-    access: Access = Access()
+    access: Access = field(default_factory=Access)
 
 
 @dataclass

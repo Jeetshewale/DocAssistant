@@ -12,6 +12,7 @@ from docassist.agent.service import ask, build_system_prompt
 from docassist.agent.skills import SkillLibrary
 from docassist.api.auth import CurrentUser, require_role
 from docassist.api.auth import router as auth_router
+from docassist.auth.permissions import document_access
 from docassist.auth.users import User
 from docassist.config import get_settings
 from docassist.documents.ingest import ingest_file
@@ -22,7 +23,6 @@ from docassist.llm.factory import build_llm
 from docassist.storage.base import Store
 from docassist.storage.factory import build_store
 from docassist.tools.registry import ToolContext
-from docassist.auth.permissions import document_access
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 UPLOAD_DIR = Path("uploads")

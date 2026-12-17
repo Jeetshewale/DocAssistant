@@ -2,8 +2,8 @@ import logging
 from dataclasses import replace
 from typing import Any
 
-from docassist.storage.base import Access
 from docassist.agent.types import Risk, Tool
+from docassist.storage.base import Access
 
 log = logging.getLogger("docassist.security")
 

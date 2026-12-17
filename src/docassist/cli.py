@@ -13,10 +13,10 @@ from docassist.config import get_settings
 from docassist.documents.ingest import ingest_file
 from docassist.embeddings.factory import build_embedder
 from docassist.llm.factory import build_llm
+from docassist.storage.base import Access
 from docassist.storage.factory import build_store
 from docassist.tools.mcp_client import MCPToolSource
 from docassist.tools.registry import ToolContext
-from docassist.storage.base import Access
 
 USAGE = (
     "Usage:\n"

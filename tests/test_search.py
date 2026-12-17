@@ -3,9 +3,9 @@ import zlib
 from pathlib import Path
 
 from docassist.documents.ingest import ingest_file
+from docassist.storage.base import Access
 from docassist.storage.sqlite_store import SQLiteStore
 from docassist.tools.registry import ToolContext, build_tools
-from docassist.storage.base import Access
 
 FIXTURES = Path(__file__).parent / "fixtures"
 DIMS = 256

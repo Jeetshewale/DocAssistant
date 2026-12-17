@@ -2,9 +2,9 @@ from mcp.server import MCPServer
 
 from docassist.config import get_settings
 from docassist.embeddings.factory import build_embedder
+from docassist.storage.base import Access
 from docassist.storage.factory import build_store
 from docassist.tools.registry import ToolContext, build_tools
-from docassist.storage.base import Access
 
 
 def create_server(ctx: ToolContext) -> MCPServer:

@@ -1,8 +1,8 @@
 import pytest
 
 from docassist.config import Settings
-from docassist.storage.factory import build_store
 from docassist.storage.base import Access
+from docassist.storage.factory import build_store
 
 
 def _settings(backend: str, **extra) -> Settings:
