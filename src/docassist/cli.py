@@ -12,6 +12,7 @@ from docassist.auth.users import build_user_repository
 from docassist.config import get_settings
 from docassist.documents.ingest import ingest_file
 from docassist.embeddings.factory import build_embedder
+from docassist.guardrails.input import GuardrailViolation
 from docassist.llm.factory import build_llm
 from docassist.storage.base import Access
 from docassist.storage.factory import build_store
@@ -81,6 +82,8 @@ def main() -> None:
             on_tool_call=_log,
         )
         print(answer)
+    except GuardrailViolation as exc:
+        print(f"Blocked ({exc.code}): {exc}")
     finally:
         if source is not None:
             source.close()

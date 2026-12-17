@@ -18,6 +18,7 @@ from docassist.config import get_settings
 from docassist.documents.ingest import ingest_file
 from docassist.embeddings.base import Embedder
 from docassist.embeddings.factory import build_embedder
+from docassist.guardrails.input import GuardrailViolation
 from docassist.llm.base import LLM
 from docassist.llm.factory import build_llm
 from docassist.storage.base import Store
@@ -145,4 +146,6 @@ def ask_question(
         raise HTTPException(
             502, "the agent did not finish; try a simpler question"
         ) from None
+    except GuardrailViolation as exc:
+        raise HTTPException(400, f"{exc.code}: {exc}") from None
     return {"answer": answer, "tool_calls": calls}
