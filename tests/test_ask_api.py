@@ -24,6 +24,17 @@ class FakeEmbedder:
         return [1.0, 0.0]
 
 
+class FakeTraces:
+    def __init__(self) -> None:
+        self.saved = []
+
+    def save(self, record) -> None:
+        self.saved.append(record)
+
+
+TRACES = FakeTraces()
+
+
 @pytest.fixture
 def client(tmp_path):
     def store_override():
@@ -40,6 +51,7 @@ def client(tmp_path):
     main.app.dependency_overrides[get_current_user] = lambda: User(
         2, "reader", "viewer", True
     )
+    main.app.dependency_overrides[main.get_traces] = lambda: TRACES
     yield TestClient(main.app)
     main.app.dependency_overrides.clear()
 
@@ -71,3 +83,9 @@ def test_ask_blocks_injection(client):
     )
     assert response.status_code == 400
     assert response.json()["detail"].startswith("injection")
+
+
+def test_ask_returns_a_trace_id_and_saves_the_trace(client):
+    body = client.post("/ask", json={"question": "hello"}).json()
+    assert len(body["trace_id"]) == 32
+    assert TRACES.saved[-1].id == body["trace_id"]

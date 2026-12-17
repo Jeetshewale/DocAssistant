@@ -1,5 +1,6 @@
 import uuid
 from collections.abc import Iterator
+from contextlib import asynccontextmanager
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any
@@ -21,6 +22,9 @@ from docassist.embeddings.factory import build_embedder
 from docassist.guardrails.input import GuardrailViolation
 from docassist.llm.base import LLM
 from docassist.llm.factory import build_llm
+from docassist.observability.logs import configure_logging
+from docassist.observability.store import TraceRepository, build_trace_repository
+from docassist.observability.tracing import Tracer
 from docassist.storage.base import Store
 from docassist.storage.factory import build_store
 from docassist.tools.registry import ToolContext
@@ -30,7 +34,14 @@ UPLOAD_DIR = Path("uploads")
 # allowed extension -> the first bytes a real file of that type starts with
 ALLOWED = {".pdf": b"%PDF-", ".docx": b"PK"}
 
-app = FastAPI(title="Document Assistant")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    configure_logging(get_settings().log_level)
+    yield
+
+
+app = FastAPI(title="Document Assistant", lifespan=lifespan)
 app.include_router(auth_router)
 
 
@@ -51,10 +62,16 @@ def get_skills() -> SkillLibrary:
     return SkillLibrary(get_settings().skills_dir)
 
 
+@lru_cache
+def get_traces() -> TraceRepository:
+    return build_trace_repository(get_settings())
+
+
 StoreDep = Annotated[Store, Depends(get_store)]
 EmbedderDep = Annotated[Embedder, Depends(get_embedder)]
 SkillsDep = Annotated[SkillLibrary, Depends(get_skills)]
 EditorDep = Annotated[User, Depends(require_role("admin", "editor"))]
+TracesDep = Annotated[TraceRepository, Depends(get_traces)]
 
 
 def get_llm(skills: SkillsDep) -> LLM:
@@ -76,6 +93,7 @@ class ToolCallOut(BaseModel):
 class AskResponse(BaseModel):
     answer: str
     tool_calls: list[ToolCallOut]
+    trace_id: str
 
 
 @app.post("/documents", status_code=201)
@@ -124,6 +142,7 @@ def ask_question(
     embedder: EmbedderDep,
     skills: SkillsDep,
     llm: LLMDep,
+    traces: TracesDep,
 ):
     calls: list[dict[str, Any]] = []
     ctx = ToolContext(
@@ -132,6 +151,7 @@ def ask_question(
         skills=skills,
         access=document_access(user.id, user.role),
     )
+    tracer = Tracer(user_id=user.id, role=user.role, sink=traces.save)
     try:
         answer = ask(
             body.question,
@@ -141,6 +161,7 @@ def ask_question(
             on_tool_call=lambda call, _output: calls.append(
                 {"name": call.name, "args": call.args}
             ),
+            tracer=tracer,
         )
     except MaxStepsExceededError:
         raise HTTPException(
@@ -148,4 +169,4 @@ def ask_question(
         ) from None
     except GuardrailViolation as exc:
         raise HTTPException(400, f"{exc.code}: {exc}") from None
-    return {"answer": answer, "tool_calls": calls}
+    return {"answer": answer, "tool_calls": calls, "trace_id": tracer.id}

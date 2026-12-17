@@ -1,11 +1,12 @@
 from dataclasses import dataclass
 
-from sqlalchemy import Engine, create_engine, select
+from sqlalchemy import Engine, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
 from docassist.auth.passwords import hash_password, verify_dummy, verify_password
 from docassist.config import Settings
+from docassist.storage.engine import build_engine
 from docassist.storage.models import UserRow
 
 ROLES = ("admin", "editor", "viewer")
@@ -67,11 +68,4 @@ class UserRepository:
 
 
 def build_user_repository(settings: Settings) -> UserRepository:
-    if settings.store_backend == "postgres":
-        return UserRepository(create_engine(settings.database_url))
-    return UserRepository(
-        create_engine(
-            f"sqlite:///{settings.sqlite_path}",
-            connect_args={"check_same_thread": False},
-        )
-    )
+    return UserRepository(build_engine(settings))

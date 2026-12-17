@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     # Role used by the command-line tool (it runs on your own machine)
     cli_role: str = "admin"
 
+    # Logging
+    log_level: str = "INFO"
+
     @property
     def database_url(self) -> URL:
         return URL.create(
