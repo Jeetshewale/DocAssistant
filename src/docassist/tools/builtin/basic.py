@@ -53,7 +53,7 @@ def current_time() -> str:
     return datetime.now().astimezone().strftime("%A, %Y-%m-%d %H:%M:%S %z")
 
 
-@tool()
+@tool(risk="write")
 def word_count(text: str) -> str:
     """Count the number of words in a piece of text."""
     return str(len(text.split()))

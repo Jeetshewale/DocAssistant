@@ -1,10 +1,15 @@
 import uuid
 from collections.abc import Iterator
+from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, HTTPException, UploadFile
+from pydantic import BaseModel, Field
 
+from docassist.agent.loop import MaxStepsExceededError
+from docassist.agent.service import ask, build_system_prompt
+from docassist.agent.skills import SkillLibrary
 from docassist.api.auth import CurrentUser, require_role
 from docassist.api.auth import router as auth_router
 from docassist.auth.users import User
@@ -12,8 +17,11 @@ from docassist.config import get_settings
 from docassist.documents.ingest import ingest_file
 from docassist.embeddings.base import Embedder
 from docassist.embeddings.factory import build_embedder
+from docassist.llm.base import LLM
+from docassist.llm.factory import build_llm
 from docassist.storage.base import Store
 from docassist.storage.factory import build_store
+from docassist.tools.registry import ToolContext
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 UPLOAD_DIR = Path("uploads")
@@ -36,9 +44,36 @@ def get_embedder() -> Embedder:
     return build_embedder(get_settings())
 
 
+@lru_cache
+def get_skills() -> SkillLibrary:
+    return SkillLibrary(get_settings().skills_dir)
+
+
 StoreDep = Annotated[Store, Depends(get_store)]
 EmbedderDep = Annotated[Embedder, Depends(get_embedder)]
+SkillsDep = Annotated[SkillLibrary, Depends(get_skills)]
 EditorDep = Annotated[User, Depends(require_role("admin", "editor"))]
+
+
+def get_llm(skills: SkillsDep) -> LLM:
+    return build_llm(get_settings(), build_system_prompt(skills))
+
+
+LLMDep = Annotated[LLM, Depends(get_llm)]
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+
+
+class ToolCallOut(BaseModel):
+    name: str
+    args: dict[str, Any]
+
+
+class AskResponse(BaseModel):
+    answer: str
+    tool_calls: list[ToolCallOut]
 
 
 @app.post("/documents", status_code=201)
@@ -70,3 +105,31 @@ def upload_document(
 @app.get("/documents")
 def list_documents(user: CurrentUser, store: StoreDep):
     return [{"id": i, "filename": name} for i, name in store.list_documents()]
+
+
+@app.post("/ask", response_model=AskResponse)
+def ask_question(
+    user: CurrentUser,
+    body: AskRequest,
+    store: StoreDep,
+    embedder: EmbedderDep,
+    skills: SkillsDep,
+    llm: LLMDep,
+):
+    calls: list[dict[str, Any]] = []
+    ctx = ToolContext(store=store, embedder=embedder, skills=skills)
+    try:
+        answer = ask(
+            body.question,
+            user.role,
+            llm,
+            ctx,
+            on_tool_call=lambda call, _output: calls.append(
+                {"name": call.name, "args": call.args}
+            ),
+        )
+    except MaxStepsExceededError:
+        raise HTTPException(
+            502, "the agent did not finish; try a simpler question"
+        ) from None
+    return {"answer": answer, "tool_calls": calls}

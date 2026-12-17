@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = SecretStr("")
     jwt_expire_minutes: int = 30
 
+    # Role used by the command-line tool (it runs on your own machine)
+    cli_role: str = "admin"
+
     @property
     def database_url(self) -> URL:
         return URL.create(
