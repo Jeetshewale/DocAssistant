@@ -5,6 +5,7 @@ from docassist.agent.skills import SkillLibrary
 from docassist.agent.types import Tool, ToolCall
 from docassist.auth.permissions import tools_for_role
 from docassist.guardrails.input import check_question
+from docassist.guardrails.pii import ANSWER_ENTITIES, QUESTION_ENTITIES, mask_pii
 from docassist.llm.base import LLM
 from docassist.tools.registry import ToolContext, build_tools
 
@@ -34,7 +35,9 @@ def ask(
     on_tool_call: Callable[[ToolCall, str], None] | None = None,
 ) -> str:
     question = check_question(question)
+    question = mask_pii(question, QUESTION_ENTITIES)
     tools = build_tools(ctx) | (extra_tools or {})
-    return run_agent(
+    answer = run_agent(
         question, llm, tools_for_role(tools, role), on_tool_call=on_tool_call
     )
+    return mask_pii(answer, ANSWER_ENTITIES)
