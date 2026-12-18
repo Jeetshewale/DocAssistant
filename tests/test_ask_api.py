@@ -32,6 +32,11 @@ class FakeTraces:
         self.saved.append(record)
 
 
+class FakeMemories:
+    def for_user(self, user_id):
+        return []
+
+
 TRACES = FakeTraces()
 
 
@@ -52,6 +57,7 @@ def client(tmp_path):
         2, "reader", "viewer", True
     )
     main.app.dependency_overrides[main.get_traces] = lambda: TRACES
+    main.app.dependency_overrides[main.get_memories] = FakeMemories
     yield TestClient(main.app)
     main.app.dependency_overrides.clear()
 
