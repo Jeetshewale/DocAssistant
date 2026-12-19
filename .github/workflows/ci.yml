@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: docassist
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: docassist
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U docassist"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Dummy values: the tests use fakes and never call Gemini.
+      GEMINI_API_KEY: ci-not-a-real-key
+      GEMINI_MODEL: ci-model
+      EMBEDDING_MODEL: ci-embedding
+      JWT_SECRET: ci-only-secret-at-least-32-characters-long
+      STORE_BACKEND: sqlite
+      POSTGRES_USER: docassist
+      POSTGRES_PASSWORD: ci-only-password
+      POSTGRES_DB: docassist
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Check formatting
+        run: uv run ruff format --check .
+
+      - name: Create and migrate the test database
+        env:
+          PGPASSWORD: ci-only-password
+        run: |
+          psql -h 127.0.0.1 -U docassist -d docassist -c "CREATE DATABASE docassist_test;"
+          POSTGRES_DB=docassist_test uv run alembic upgrade head
+
+      - name: Run tests
+        run: uv run pytest
