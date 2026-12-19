@@ -1,1 +1,1 @@
-[![CI](https://github.com/Jeetshewale/DocAssist/actions/workflows/ci.yml/badge.svg)](https://github.com/Jeetshewale/DocAssist/actions/workflows/ci.yml)
+[![CI](https://github.com/Jeetshewale/DocAssistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Jeetshewale/DocAssistant/actions/workflows/ci.yml)
