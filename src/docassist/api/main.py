@@ -1,19 +1,22 @@
-import uuid
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from docassist.agent.factory import build_agent_llm
 from docassist.agent.loop import MaxStepsExceededError
 from docassist.agent.memory import MemoryRepository, build_memory_repository
-from docassist.agent.service import ask, build_system_prompt
+from docassist.agent.service import ask
 from docassist.agent.skills import SkillLibrary
 from docassist.api.auth import CurrentUser, require_role
 from docassist.api.auth import router as auth_router
+from docassist.api.uploads import UploadRejected, save_upload
 from docassist.auth.permissions import document_access
 from docassist.auth.users import User
 from docassist.config import get_settings
@@ -23,7 +26,6 @@ from docassist.embeddings.factory import build_embedder
 from docassist.guardrails.input import GuardrailViolation
 from docassist.guardrails.pii import QUESTION_ENTITIES, mask_pii
 from docassist.llm.base import LLM
-from docassist.llm.factory import build_llm
 from docassist.observability.logs import configure_logging
 from docassist.observability.store import TraceRepository, build_trace_repository
 from docassist.observability.tracing import Tracer
@@ -31,10 +33,8 @@ from docassist.storage.base import Store
 from docassist.storage.factory import build_store
 from docassist.tools.registry import ToolContext
 
-MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 UPLOAD_DIR = Path("uploads")
 # allowed extension -> the first bytes a real file of that type starts with
-ALLOWED = {".pdf": b"%PDF-", ".docx": b"PK"}
 
 
 @asynccontextmanager
@@ -44,6 +44,19 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Document Assistant", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=get_settings().cors_origins,
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
 app.include_router(auth_router)
 
 
@@ -83,8 +96,43 @@ MemoriesDep = Annotated[MemoryRepository, Depends(get_memories)]
 AdminDep = Annotated[User, Depends(require_role("admin"))]
 
 
+def get_question_limit() -> int:
+    return get_settings().daily_question_limit
+
+
+LimitDep = Annotated[int, Depends(get_question_limit)]
+
+
+def get_upload_limit() -> int:
+    return get_settings().max_upload_mb * 1_000_000
+
+
+UploadLimitDep = Annotated[int, Depends(get_upload_limit)]
+
+
+def start_of_today() -> datetime:
+    return datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def check_quota(user: User, traces: TraceRepository, limit: int) -> None:
+    if user.role == "admin":
+        return
+    if traces.count_since(user.id, start_of_today()) >= limit:
+        wait = start_of_today() + timedelta(days=1) - datetime.now(UTC)
+        raise HTTPException(
+            429,
+            f"Daily limit of {limit} questions reached. It resets at midnight UTC.",
+            headers={"Retry-After": str(int(wait.total_seconds()))},
+        )
+
+
+def is_rate_limited(exc: Exception) -> bool:
+    text = str(exc)
+    return "429" in text or "RESOURCE_EXHAUSTED" in text
+
+
 def get_llm(skills: SkillsDep) -> LLM:
-    return build_llm(get_settings(), build_system_prompt(skills))
+    return build_agent_llm(get_settings(), skills)
 
 
 LLMDep = Annotated[LLM, Depends(get_llm)]
@@ -121,29 +169,21 @@ def upload_document(
     file: UploadFile,
     store: StoreDep,
     embedder: EmbedderDep,
+    max_bytes: UploadLimitDep,
     shared: bool = False,
 ):
-    original_name = Path(file.filename or "").name  # for display only
-    suffix = Path(original_name).suffix.lower()
-    if suffix not in ALLOWED:
-        raise HTTPException(400, "only .pdf and .docx files are allowed")
-
-    data = file.file.read(MAX_UPLOAD_BYTES + 1)
-    if len(data) > MAX_UPLOAD_BYTES:
-        raise HTTPException(413, "file too large")
-    if not data.startswith(ALLOWED[suffix]):
-        raise HTTPException(400, "file content does not match its extension")
-
-    UPLOAD_DIR.mkdir(exist_ok=True)
-    saved = UPLOAD_DIR / f"{uuid.uuid4().hex}{suffix}"
-    saved.write_bytes(data)
+    try:
+        saved, original_name = save_upload(file, max_bytes, UPLOAD_DIR)
+    except UploadRejected as exc:
+        raise HTTPException(exc.status, str(exc)) from None
     try:
         document_id = ingest_file(
             saved, original_name, embedder, store, owner_id=user.id, shared=shared
         )
     except ValueError as exc:
-        saved.unlink(missing_ok=True)
         raise HTTPException(422, str(exc)) from exc
+    finally:
+        saved.unlink(missing_ok=True)  # the text is in the database now; drop the file
     return {"id": document_id, "filename": original_name}
 
 
@@ -163,7 +203,9 @@ def ask_question(
     llm: LLMDep,
     traces: TracesDep,
     memories: MemoriesDep,
+    limit: LimitDep,
 ):
+    check_quota(user, traces, limit)
     calls: list[dict[str, Any]] = []
     ctx = ToolContext(
         store=store,
@@ -190,6 +232,14 @@ def ask_question(
         ) from None
     except GuardrailViolation as exc:
         raise HTTPException(400, f"{exc.code}: {exc}") from None
+    except Exception as exc:
+        if is_rate_limited(exc):
+            raise HTTPException(
+                503,
+                "The AI service is busy. Please try again in a minute.",
+                headers={"Retry-After": "60"},
+            ) from None
+        raise
     return {"answer": answer, "tool_calls": calls, "trace_id": tracer.id}
 
 
@@ -272,4 +322,15 @@ def get_trace(user: AdminDep, trace_id: str, traces: TracesDep):
             {"rating": f.rating, "comment": f.comment}
             for f in traces.feedback_for(trace_id)
         ],
+    }
+
+
+@app.get("/usage")
+def usage(user: CurrentUser, traces: TracesDep, limit: LimitDep):
+    used = traces.count_since(user.id, start_of_today())
+    return {
+        "used": used,
+        "limit": limit,
+        "left": max(0, limit - used),
+        "unlimited": user.role == "admin",
     }

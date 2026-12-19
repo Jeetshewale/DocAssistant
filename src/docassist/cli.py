@@ -5,7 +5,8 @@ from pathlib import Path
 
 from mcp import StdioServerParameters
 
-from docassist.agent.service import ask, build_system_prompt
+from docassist.agent.factory import build_agent_llm
+from docassist.agent.service import ask
 from docassist.agent.skills import SkillLibrary
 from docassist.agent.types import ToolCall
 from docassist.auth.users import build_user_repository
@@ -13,7 +14,6 @@ from docassist.config import Settings, get_settings
 from docassist.documents.ingest import ingest_file
 from docassist.embeddings.factory import build_embedder
 from docassist.guardrails.input import GuardrailViolation
-from docassist.llm.factory import build_llm
 from docassist.observability.logs import configure_logging
 from docassist.observability.store import build_trace_repository
 from docassist.observability.tracing import Tracer
@@ -77,7 +77,7 @@ def main() -> None:
         return
 
     skills = SkillLibrary(settings.skills_dir)
-    llm = build_llm(settings, build_system_prompt(skills))
+    llm = build_agent_llm(settings, skills)
     access = (
         Access.everything() if settings.cli_role == "admin" else Access.shared_only()
     )

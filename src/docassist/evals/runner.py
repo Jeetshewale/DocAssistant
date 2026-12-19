@@ -96,7 +96,9 @@ def run_case(
 
 
 def _error_result(case: Case, exc: Exception) -> CaseResult:
-    return CaseResult(case.id, f"[error] {exc}"[:300], "error", False, False, False, 0, 0, 0)
+    return CaseResult(
+        case.id, f"[error] {exc}"[:300], "error", False, False, False, 0, 0, 0
+    )
 
 
 def _run_with_retry(case: Case, llm: LLM, ctx: ToolContext) -> CaseResult:
@@ -112,6 +114,7 @@ def _run_with_retry(case: Case, llm: LLM, ctx: ToolContext) -> CaseResult:
         return run_case(case, llm, ctx)
     except Exception as exc:  # noqa: BLE001
         return _error_result(case, exc)
+
 
 def run_evals(
     cases: list[Case], llm: LLM, ctx: ToolContext, delay: float = 0.0

@@ -49,6 +49,9 @@ class Settings(BaseSettings):
 
     # Logging
     log_level: str = "INFO"
+    daily_question_limit: int = 20
+    max_upload_mb: int = 5
+    cors_origins: list[str] = ["http://localhost:3000"]
 
     @property
     def database_url(self) -> URL:

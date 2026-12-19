@@ -71,6 +71,16 @@ class TraceRepository:
         with self._sessions() as session:
             return list(session.scalars(stmt))
 
+    def count_since(self, user_id: int, since: datetime) -> int:
+        """How many questions this user asked since a moment in time."""
+        stmt = (
+            select(func.count())
+            .select_from(TraceRow)
+            .where(TraceRow.user_id == user_id, TraceRow.started_at >= since)
+        )
+        with self._sessions() as session:
+            return session.scalar(stmt) or 0
+
     def add_feedback(
         self, trace_id: str, user_id: int, rating: int, comment: str
     ) -> bool:

@@ -31,6 +31,9 @@ class FakeTraces:
     def save(self, record) -> None:
         self.saved.append(record)
 
+    def count_since(self, user_id, since):
+        return 0
+
 
 class FakeMemories:
     def for_user(self, user_id):

@@ -71,8 +71,8 @@ def test_fake_pdf_content_rejected(client):
     assert _upload(client, "evil.pdf", b"not really a pdf").status_code == 400
 
 
-def test_too_large_rejected(client, monkeypatch):
-    monkeypatch.setattr(main, "MAX_UPLOAD_BYTES", 10)
+def test_too_large_rejected(client):
+    main.app.dependency_overrides[main.get_upload_limit] = lambda: 10
     assert _upload(client, "big.pdf", b"%PDF-" + b"x" * 100).status_code == 413
 
 
@@ -80,6 +80,5 @@ def test_path_trick_in_filename_is_harmless(client, tmp_path):
     pdf = (FIXTURES / "sample.pdf").read_bytes()
     response = _upload(client, "..\\..\\evil.pdf", pdf)
     assert response.status_code == 201
-    saved = list((tmp_path / "uploads").iterdir())
-    assert len(saved) == 1
-    assert re.fullmatch(r"[0-9a-f]{32}\.pdf", saved[0].name)
+    assert response.json()["filename"] == "evil.pdf"  # the folder part was removed
+    assert list((tmp_path / "uploads").iterdir()) == []  # nothing escaped, nothing left

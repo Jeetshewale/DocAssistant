@@ -2,23 +2,27 @@ import argparse
 import hashlib
 from pathlib import Path
 
+from docassist.agent.factory import build_agent_llm
 from docassist.agent.service import build_system_prompt
 from docassist.agent.skills import SkillLibrary
 from docassist.config import get_settings
 from docassist.embeddings.factory import build_embedder
 from docassist.evals.runner import load_cases, run_evals, save_report
-from docassist.llm.factory import build_llm
 from docassist.storage.base import Access
 from docassist.storage.factory import build_store
 from docassist.tools.registry import ToolContext
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run the eval cases against the agent.")
+    parser = argparse.ArgumentParser(
+        description="Run the eval cases against the agent."
+    )
     parser.add_argument("--label", required=True, help="name of this run, e.g. k4")
     parser.add_argument("--cases", default="evals/cases.json")
     parser.add_argument("--top-k", type=int, default=4)
-    parser.add_argument("--delay", type=float, default=15.0, help="seconds between questions")
+    parser.add_argument(
+        "--delay", type=float, default=15.0, help="seconds between questions"
+    )
     parser.add_argument("--only", nargs="*", help="run only these case ids")
     args = parser.parse_args()
 
@@ -38,7 +42,7 @@ def main() -> None:
             skills=skills,
             access=Access.shared_only(),  # what a normal user can see
         )
-        llm = build_llm(settings, system_prompt)
+        llm = build_agent_llm(settings, skills)
         results = run_evals(cases, llm, ctx, delay=args.delay)
     finally:
         store.close()
