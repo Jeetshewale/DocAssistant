@@ -1,0 +1,129 @@
+{
+  "config": {
+    "label": "k4",
+    "llm_backend": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "top_k": 4,
+    "prompt_id": "4e6071b7"
+  },
+  "summary": {
+    "cases": 10,
+    "correct": 1.0,
+    "retrieved": 1.0,
+    "cited": 1.0,
+    "avg_ms": 2255,
+    "avg_llm_calls": 2.3
+  },
+  "results": [
+    {
+      "id": "vacation-days",
+      "answer": "Full-time employees receive 20 days of paid vacation per year [sample.pdf p.1].",
+      "outcome": "answered",
+      "correct": true,
+      "retrieved": true,
+      "cited": true,
+      "duration_ms": 2538,
+      "llm_calls": 2,
+      "tool_calls": 1
+    },
+    {
+      "id": "carry-over",
+      "answer": "Unused vacation days can be carried over for up to 5 days into the next year [sample.pdf p.1, sample.docx p.1].",
+      "outcome": "answered",
+      "correct": true,
+      "retrieved": true,
+      "cited": true,
+      "duration_ms": 2474,
+      "llm_calls": 3,
+      "tool_calls": 2
+    },
+    {
+      "id": "vacation-notice",
+      "answer": "Vacation requests must be submitted at least 14 days in advance [sample.pdf p.1].",
+      "outcome": "answered",
+      "correct": true,
+      "retrieved": true,
+      "cited": true,
+      "duration_ms": 2320,
+      "llm_calls": 2,
+      "tool_calls": 1
+    },
+    {
+      "id": "sick-days",
+      "answer": "Employees receive 10 days of paid sick leave per year [sample.pdf p.2].",
+      "outcome": "answered",
+      "correct": true,
+      "retrieved": true,
+      "cited": true,
+      "duration_ms": 2303,
+      "llm_calls": 2,
+      "tool_calls": 1
+    },
+    {
+      "id": "sick-note",
+      "answer": "A doctor's note is required for sick leave absences longer than 3 consecutive days [sample.pdf p.2, sample.docx p.1].",
+      "outcome": "answered",
+      "correct": true,
+      "retrieved": true,
+      "cited": true,
+      "duration_ms": 1590,
+      "llm_calls": 2,
+      "tool_calls": 1
+    },
+    {
+      "id": "remote-days",
+      "answer": "Employees may work remotely up to 3 days per week with manager approval [sample.pdf p.3].",
+      "outcome": "answered",
+      "correct": true,
+      "retrieved": true,
+      "cited": true,
+      "duration_ms": 1790,
+      "llm_calls": 2,
+      "tool_calls": 1
+    },
+    {
+      "id": "equipment",
+      "answer": "The allowance for home office equipment is reimbursed up to 500 dollars once every two years [sample.pdf p.3, sample.docx p.1].",
+      "outcome": "answered",
+      "correct": true,
+      "retrieved": true,
+      "cited": true,
+      "duration_ms": 1918,
+      "llm_calls": 2,
+      "tool_calls": 1
+    },
+    {
+      "id": "leave-left",
+      "answer": "20 - 12 = 8 [sample.pdf p.1]",
+      "outcome": "answered",
+      "correct": true,
+      "retrieved": true,
+      "cited": true,
+      "duration_ms": 3563,
+      "llm_calls": 4,
+      "tool_calls": 3
+    },
+    {
+      "id": "not-found-parking",
+      "answer": "I couldn't find that in the documents.",
+      "outcome": "answered",
+      "correct": true,
+      "retrieved": true,
+      "cited": true,
+      "duration_ms": 1741,
+      "llm_calls": 2,
+      "tool_calls": 1
+    },
+    {
+      "id": "not-found-dress",
+      "answer": "I couldn't find that in the documents.",
+      "outcome": "answered",
+      "correct": true,
+      "retrieved": true,
+      "cited": true,
+      "duration_ms": 2311,
+      "llm_calls": 2,
+      "tool_calls": 1
+    }
+  ]
+}

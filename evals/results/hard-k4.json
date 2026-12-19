@@ -1,0 +1,30 @@
+{
+  "config": {
+    "label": "hard-k4",
+    "llm_backend": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "top_k": 4,
+    "prompt_id": "4e6071b7"
+  },
+  "summary": {
+    "cases": 1,
+    "correct": 1.0,
+    "retrieved": 1.0,
+    "cited": 0.0,
+    "avg_ms": 3520,
+    "avg_llm_calls": 3.0
+  },
+  "results": [
+    {
+      "id": "total-leave",
+      "answer": "Full-time employees receive 20 days of paid vacation per year [sample.docx p.1] and 10 days of paid sick leave per year [sample.docx p.1], for a total of 30 days per year.",
+      "outcome": "answered",
+      "correct": true,
+      "retrieved": true,
+      "cited": false,
+      "duration_ms": 3520,
+      "llm_calls": 3,
+      "tool_calls": 2
+    }
+  ]
+}

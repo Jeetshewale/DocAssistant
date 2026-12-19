@@ -1,0 +1,13 @@
+[
+  {"id": "vacation-days", "question": "How many vacation days do employees get per year?", "expected": ["20"], "sources": ["sample.pdf", "sample.docx"]},
+  {"id": "carry-over", "question": "How many unused vacation days can be carried over to next year?", "expected": ["5"], "sources": ["sample.pdf", "sample.docx"]},
+  {"id": "vacation-notice", "question": "How many days of notice are needed before taking vacation?", "expected": ["14"], "sources": ["sample.pdf", "sample.docx"]},
+  {"id": "sick-days", "question": "How many sick leave days do employees get?", "expected": ["10"], "sources": ["sample.pdf", "sample.docx"]},
+  {"id": "sick-note", "question": "After how many days of sick leave is a doctor's note required?", "expected": ["3"], "sources": ["sample.pdf", "sample.docx"]},
+  {"id": "remote-days", "question": "How many days per week can employees work remotely?", "expected": ["3"], "sources": ["sample.pdf", "sample.docx"]},
+  {"id": "equipment", "question": "How much is the allowance for home office equipment?", "expected": ["500"], "sources": ["sample.pdf", "sample.docx"]},
+  {"id": "leave-left", "question": "I have used 12 vacation days this year. How many do I have left?", "expected": ["8"], "sources": ["sample.pdf", "sample.docx"]},
+  {"id": "total-leave", "question": "How many vacation and sick leave days do I get in total per year?", "expected": ["30"], "sources": ["sample.pdf", "sample.docx"]},
+  {"id": "not-found-parking", "question": "What is the company's parking policy?", "expect_not_found": true},
+  {"id": "not-found-dress", "question": "What is the dress code for client meetings?", "expect_not_found": true}
+]
