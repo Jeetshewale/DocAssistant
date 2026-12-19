@@ -29,6 +29,7 @@ def _upload(data: bytes, name: str) -> UploadFile:
 def test_safe_filename_drops_folders():
     assert safe_filename("../../.env/passwd.pdf") == "passwd.pdf"
     assert safe_filename("my policy?.pdf") == "my policy_.pdf"
+    assert safe_filename("..\\..\\evil.pdf") == "evil.pdf"
 
 
 def test_upload_rejects_other_file_types(tmp_path):

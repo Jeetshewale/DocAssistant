@@ -27,6 +27,7 @@ def test_sqlite_backend_builds(tmp_path):
     store.close()
 
 
-def test_postgres_backend_requires_a_database_name():
+def test_postgres_backend_requires_a_database_name(monkeypatch):
+    monkeypatch.delenv("POSTGRES_DB", raising=False)
     with pytest.raises(ValueError, match="POSTGRES_DB"):
         build_store(_settings("postgres"))
