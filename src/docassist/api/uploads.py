@@ -18,7 +18,7 @@ class UploadRejected(ValueError):
 
 def safe_filename(name: str | None) -> str:
     """Keep only the last part of the name, with safe characters."""
-    base = Path(name or "").name  # drops folders like ../../
+    base = re.split(r"[\\/]", name or "")[-1]  # drops folders, with / or \, on any OS
     base = re.sub(r"[^A-Za-z0-9._ -]", "_", base).strip(" .")
     return base[:120] or "document"
 
