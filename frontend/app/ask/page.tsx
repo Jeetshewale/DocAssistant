@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { AnswerCard } from "@/components/AnswerCard";
 import { Header } from "@/components/Header";
-import { ApiError, ask, type AskResult } from "@/lib/api";
+import { UploadCard } from "@/components/UploadCard";
+import { UsageBar } from "@/components/UsageBar";
+import { ApiError, ask, type AskResult, getUsage, type Usage } from "@/lib/api";
 import { useMe } from "@/lib/useMe";
 
 const SUGGESTIONS = [
@@ -27,8 +29,13 @@ export default function AskPage() {
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState("");
   const [result, setResult] = useState<AskResult | null>(null);
+  const [usage, setUsage] = useState<Usage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (me) getUsage().then(setUsage).catch(() => undefined);
+  }, [me]);
 
   async function submit(text: string) {
     const q = text.trim();
@@ -46,6 +53,7 @@ export default function AskPage() {
       setError(messageFor(err));
     } finally {
       setBusy(false);
+      getUsage().then(setUsage).catch(() => undefined); // refresh "questions left"
     }
   }
 
@@ -61,11 +69,20 @@ export default function AskPage() {
       <Header me={me} />
       <main className="mx-auto flex max-w-[880px] flex-col gap-10 px-6 pt-16 pb-20 sm:px-8">
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
-          <span className="font-mono text-[13px] tracking-[0.12em] text-muted uppercase">Ask your documents</span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="font-mono text-[13px] tracking-[0.12em] text-muted uppercase">Ask your documents</span>
+            <UsageBar usage={usage} />
+          </div>
           <label htmlFor="question" className="text-5xl leading-[1.05] font-medium tracking-tight">
             What would you like to <span className="text-muted">know</span>?
           </label>
           <p className="text-muted">Answers come only from documents you can access, and every fact links to its source.</p>
+
+          {me.role !== "viewer" && (
+            <UploadCard onUploaded={(doc) => {
+              // Handle uploaded document
+            }} />
+          )}
 
           <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface py-2 pr-2 pl-5 shadow-sm focus-within:border-ink">
             <input
@@ -76,7 +93,7 @@ export default function AskPage() {
               placeholder="Ask anything about your documents…"
               className="h-12 min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-muted"
             />
-            <button type="submit" disabled={busy || !question.trim()} className="h-12 bg-ink px-6 font-semibold text-paper disabled:opacity-50">
+            <button type="submit" disabled={busy || !question.trim()} className="h-12 rounded-xl bg-card px-6 font-semibold text-ink disabled:opacity-50">
               {busy ? "Thinking…" : "Ask"}
             </button>
           </div>
@@ -105,7 +122,7 @@ export default function AskPage() {
         )}
 
         {busy && !result && <p className="text-muted">Searching your documents…</p>}
-        {result && <AnswerCard question={asked} result={result} />}
+        {result && <AnswerCard key={result.trace_id} question={asked} result={result} />}
       </main>
     </>
   );

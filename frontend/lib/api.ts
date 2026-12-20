@@ -63,3 +63,65 @@ export const ask = (question: string) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ question }),
   });
+
+
+// ---------- Part 9D ----------
+
+const JSON_HEADERS = { "Content-Type": "application/json" };
+
+export type DocumentItem = { id: number; filename: string };
+export type Usage = { used: number; limit: number; left: number; unlimited: boolean };
+export type Memory = { id: number; text: string; created_at: string };
+export type TraceSummary = {
+  id: string;
+  started_at: string;
+  outcome: string;
+  duration_ms: number;
+  llm_calls: number;
+  tool_calls: number;
+  question: string;
+  rating: number;
+};
+export type TraceStep = { seq: number; kind: string; name: string; ms: number; ok: boolean };
+export type TraceDetail = {
+  id: string;
+  outcome: string;
+  question: string;
+  answer: string;
+  duration_ms: number;
+  steps: TraceStep[];
+  feedback: { rating: number; comment: string }[];
+};
+
+export const listDocuments = () => request<DocumentItem[]>("/documents");
+
+export function uploadDocument(file: File, shared: boolean) {
+  const body = new FormData();
+  body.append("file", file);
+  // No Content-Type header: the browser sets it, with the multipart boundary.
+  return request<DocumentItem>(`/documents?shared=${shared}`, { method: "POST", body });
+}
+
+export const getUsage = () => request<Usage>("/usage");
+
+export const sendFeedback = (traceId: string, rating: 1 | -1, comment = "") =>
+  request<{ status: string }>("/feedback", {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ trace_id: traceId, rating, comment }),
+  });
+
+export const listMemories = () => request<Memory[]>("/memories");
+
+export const addMemory = (text: string) =>
+  request<{ id: number; text: string }>("/memories", {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ text }),
+  });
+
+export const deleteMemory = (id: number) => request<void>(`/memories/${id}`, { method: "DELETE" });
+
+export const listTraces = (limit = 20) => request<TraceSummary[]>(`/admin/traces?limit=${limit}`);
+
+export const getTrace = (id: string) => request<TraceDetail>(`/admin/traces/${encodeURIComponent(id)}`);
