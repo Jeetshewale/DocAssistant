@@ -78,11 +78,7 @@ export default function AskPage() {
           </label>
           <p className="text-muted">Answers come only from documents you can access, and every fact links to its source.</p>
 
-          {me.role !== "viewer" && (
-            <UploadCard onUploaded={(doc) => {
-              // Handle uploaded document
-            }} />
-          )}
+          {me.role !== "viewer" && <UploadCard />}
 
           <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface py-2 pr-2 pl-5 shadow-sm focus-within:border-ink">
             <input
