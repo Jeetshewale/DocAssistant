@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     postgres_db: str = ""
     postgres_host: str = "127.0.0.1"
     postgres_port: int = 5432
+    postgres_sslmode: str = ""  # "require" for cloud databases like Neon
 
     # External MCP server (optional)
     mcp_server_command: str = ""
@@ -62,6 +63,7 @@ class Settings(BaseSettings):
             host=self.postgres_host,
             port=self.postgres_port,
             database=self.postgres_db,
+            query={"sslmode": self.postgres_sslmode} if self.postgres_sslmode else {},
         )
 
 
