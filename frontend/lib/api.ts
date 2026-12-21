@@ -29,7 +29,16 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
-  const response = await fetch(`${API_URL}${path}`, { ...init, headers });
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, { ...init, headers });
+  } catch {
+    // The request never reached the API: offline, or the free server is asleep.
+    throw new ApiError(
+      0,
+      "The server is waking up. Free hosting sleeps when nobody uses it, so this takes about a minute. Please try again shortly.",
+    );
+  }
   if (response.status === 401) clearToken(); // expired or invalid: forget it
 
   if (!response.ok) {

@@ -10,9 +10,9 @@ import { ApiError, ask, type AskResult, getUsage, listDocuments, type Usage } fr
 import { useMe } from "@/lib/useMe";
 
 const SUGGESTIONS = [
-  "How many vacation days do employees get?",
-  "How many days per week can I work remotely?",
-  "How much is the home office allowance?",
+  "Summarise this document in three points",
+  "What are the key dates or deadlines?",
+  "What does it say about costs or fees?",
 ];
 
 function messageFor(err: unknown): string {
@@ -114,7 +114,7 @@ export default function AskPage() {
             </button>
           </div>
 
-          <div className="flex flex-wrap gap-2 text-sm">
+          <div className={`flex flex-wrap gap-2 text-sm ${docCount === 0 ? "hidden" : ""}`}>
             {SUGGESTIONS.map((s) => (
               <button
                 key={s}

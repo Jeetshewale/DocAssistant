@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { ApiError, login } from "@/lib/api";
+const DEMO_USERNAME = process.env.NEXT_PUBLIC_DEMO_USERNAME;
+const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_PASSWORD;
 
 export default function LoginPage() {
   const router = useRouter();
@@ -20,11 +22,9 @@ export default function LoginPage() {
       await login(username, password);
       router.replace("/ask");
     } catch (err) {
-      setError(
-        err instanceof ApiError && err.status === 401
-          ? "Wrong username or password."
-          : "Can't reach the server. Is the API running?",
-      );
+      if (err instanceof ApiError && err.status === 401) setError("Wrong username or password.");
+      else if (err instanceof ApiError) setError(err.message);
+      else setError("Something went wrong. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -91,6 +91,24 @@ export default function LoginPage() {
             </span>
           </label>
 
+          {DEMO_USERNAME && DEMO_PASSWORD && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+              <span className="text-body">
+                Try it with the demo account: <strong className="font-mono text-ink">{DEMO_USERNAME}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setUsername(DEMO_USERNAME);
+                  setPassword(DEMO_PASSWORD);
+                }}
+                className="h-9 rounded-lg bg-card px-3 font-medium hover:bg-line"
+              >
+                Fill in demo details
+              </button>
+            </div>
+          )}
+
           {error && (
             <p role="alert" className="text-sm text-danger">
               {error}
@@ -102,7 +120,7 @@ export default function LoginPage() {
           </button>
 
           <p className="rounded-xl bg-soft px-4 py-3.5 text-sm text-body">
-            For your security you are signed out after 30 minutes. This is a demo app, so please do not upload private documents.
+            For your security you are signed out after 30 minutes. Everyone shares the demo account, so other visitors can see files uploaded there. Please do not upload private documents.
           </p>
         </form>
       </main>
