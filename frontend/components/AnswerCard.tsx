@@ -7,6 +7,14 @@ import { type AskResult, sendFeedback } from "@/lib/api";
 const CITATION = /(\[[^\]\n]+?\.(?:pdf|docx) p\.\d+\])/;
 const NOT_FOUND = "couldn't find";
 
+type Source = { file: string; page: string };
+
+/** "[sample.pdf p.2]" → { file: "sample.pdf", page: "2" } */
+function parseCitation(citation: string): Source {
+  const match = citation.match(/^\[(.+) p\.(\d+)\]$/);
+  return match ? { file: match[1], page: match[2] } : { file: citation.slice(1, -1), page: "?" };
+}
+
 function Thumb({ down = false }: { down?: boolean }) {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={down ? { transform: "rotate(180deg)" } : undefined}>
@@ -20,7 +28,7 @@ export function AnswerCard({ question, result }: { question: string; result: Ask
   const [feedbackError, setFeedbackError] = useState(false);
 
   const parts = result.answer.split(CITATION);
-  const sources = new Set(parts.filter((part) => CITATION.test(part)));
+  const sources = [...new Set(parts.filter((part) => CITATION.test(part)))].map(parseCitation);
   const notFound = result.answer.replace("\u2019", "'").toLowerCase().includes(NOT_FOUND);
   const searches = result.tool_calls.filter((call) => call.name === "search_documents").length;
 
@@ -52,9 +60,9 @@ export function AnswerCard({ question, result }: { question: string; result: Ask
     <article className="flex flex-col gap-5 rounded-[20px] border border-line bg-surface p-7 shadow-sm sm:p-9">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="font-mono text-[13px] tracking-[0.12em] text-muted uppercase">Answer</span>
-        {sources.size > 0 && (
+        {sources.length > 0 && (
           <span className="rounded-full bg-card px-3 py-1 text-[13px] font-medium">
-            ✓ Cites {sources.size} {sources.size === 1 ? "source" : "sources"}
+            ✓ Cites {sources.length} {sources.length === 1 ? "source" : "sources"}
           </span>
         )}
       </div>
@@ -65,7 +73,7 @@ export function AnswerCard({ question, result }: { question: string; result: Ask
         {parts.map((part, i) =>
           CITATION.test(part) ? (
             <span key={i} className="mx-1 inline-block rounded-md bg-card px-2 py-0.5 align-middle font-mono text-xs font-normal text-body">
-              {part.slice(1, -1)}
+              {parseCitation(part).file} · page {parseCitation(part).page}
             </span>
           ) : (
             <span key={i}>{part}</span>

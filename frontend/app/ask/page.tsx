@@ -6,7 +6,7 @@ import { AnswerCard } from "@/components/AnswerCard";
 import { Header } from "@/components/Header";
 import { UploadCard } from "@/components/UploadCard";
 import { UsageBar } from "@/components/UsageBar";
-import { ApiError, ask, type AskResult, getUsage, type Usage } from "@/lib/api";
+import { ApiError, ask, type AskResult, getUsage, listDocuments, type Usage } from "@/lib/api";
 import { useMe } from "@/lib/useMe";
 
 const SUGGESTIONS = [
@@ -32,14 +32,27 @@ export default function AskPage() {
   const [usage, setUsage] = useState<Usage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [docCount, setDocCount] = useState<number | null>(null);
+  const [needsUpload, setNeedsUpload] = useState(false);
 
   useEffect(() => {
-    if (me) getUsage().then(setUsage).catch(() => undefined);
+    if (!me) return;
+    getUsage().then(setUsage).catch(() => undefined);
+    listDocuments()
+      .then((docs) => setDocCount(docs.length))
+      .catch(() => undefined);
   }, [me]);
 
   async function submit(text: string) {
     const q = text.trim();
     if (!q || busy) return;
+      if (docCount === 0) {
+      setResult(null);
+      setError(null);
+      setNeedsUpload(true);
+      return; // no documents yet: don't spend a question or a Gemini call
+    }
+    setNeedsUpload(false);
     setBusy(true);
     setError(null);
     try {
@@ -78,7 +91,14 @@ export default function AskPage() {
           </label>
           <p className="text-muted">Answers come only from documents you can access, and every fact links to its source.</p>
 
-          {me.role !== "viewer" && <UploadCard />}
+          {me.role !== "viewer" && (
+            <UploadCard
+              onUploaded={() => {
+                setDocCount((count) => (count ?? 0) + 1);
+                setNeedsUpload(false);
+              }}
+            />
+          )}
 
           <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface py-2 pr-2 pl-5 shadow-sm focus-within:border-ink">
             <input
@@ -114,6 +134,14 @@ export default function AskPage() {
         {error && (
           <p role="alert" className="rounded-xl border border-danger/30 bg-surface px-4 py-3 text-danger">
             {error}
+          </p>
+        )}
+
+        {needsUpload && (
+          <p role="status" className="rounded-xl border border-line bg-surface px-4 py-3 text-body">
+            {me.role === "viewer"
+              ? "No documents have been shared with you yet. Ask an editor to share one."
+              : "Upload a document first, then ask your question."}
           </p>
         )}
 
