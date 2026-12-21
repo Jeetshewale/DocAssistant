@@ -9,7 +9,7 @@ const STATS = [
   { value: "10/10", label: "eval questions answered correctly" },
   { value: "100%", label: "of answers cite their source" },
   { value: "2.3 s", label: "average time to an answer" },
-  { value: "175", label: "automated tests on every push" },
+  { value: "176", label: "automated tests on every push" },
 ];
 
 const STEPS = [
