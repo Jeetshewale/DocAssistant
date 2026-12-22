@@ -40,8 +40,8 @@ export default function Landing() {
           <a href={REPO} className="hover:text-muted">GitHub</a>
         </nav>
         <div className="ml-auto flex gap-2">
-          <Link href="/register" className="flex h-11 items-center rounded-lg bg-card px-5 text-[15px] font-medium">Sign in</Link>
-          <Link href="/ask" className="flex h-11 items-center bg-ink px-5 text-[15px] font-medium text-paper">Sign up</Link>
+          <Link href="/login" className="flex h-11 items-center rounded-lg bg-card px-5 text-[15px] font-medium">Sign in</Link>
+          <Link href="/register" className="flex h-11 items-center bg-ink px-5 text-[15px] font-medium text-paper">Sign up</Link>
         </div>
       </header>
 
