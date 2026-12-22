@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     # Logging
     log_level: str = "INFO"
     daily_question_limit: int = 20
+    allow_registration: bool = True
     max_upload_mb: int = 5
     cors_origins: list[str] = ["http://localhost:3000"]
 

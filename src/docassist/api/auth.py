@@ -4,9 +4,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from pydantic import BaseModel, Field
 
 from docassist.auth.tokens import TokenError, create_access_token, decode_access_token
-from docassist.auth.users import User, UserRepository, build_user_repository
+from docassist.auth.users import (
+    MIN_PASSWORD_LENGTH,
+    User,
+    UserExistsError,
+    UserRepository,
+    build_user_repository,
+)
 from docassist.config import get_settings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -83,4 +90,33 @@ def login(
 
 @router.get("/me")
 def me(user: CurrentUser):
+    return {"id": user.id, "username": user.username, "role": user.role}
+
+
+def get_registration_open() -> bool:
+    return get_settings().allow_registration
+
+
+class RegisterRequest(BaseModel):
+    username: str = Field(pattern=r"^[A-Za-z0-9_]{3,30}$")
+    password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=128)
+
+
+@router.post("/register", status_code=status.HTTP_201_CREATED)
+def register(
+    body: RegisterRequest,
+    users: UsersDep,
+    is_open: Annotated[bool, Depends(get_registration_open)],
+):
+    if not is_open:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "sign-ups are closed right now")
+    try:
+        # The role is fixed here: nobody can choose their own role.
+        user = users.create(body.username, body.password, role="editor")
+    except UserExistsError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "that username is taken"
+        ) from None
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from None
     return {"id": user.id, "username": user.username, "role": user.role}

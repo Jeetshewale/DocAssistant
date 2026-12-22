@@ -7,7 +7,12 @@ from sqlalchemy import create_engine
 from sqlalchemy.pool import StaticPool
 
 from docassist.api import main
-from docassist.api.auth import AuthConfig, get_auth_config, get_users
+from docassist.api.auth import (
+    AuthConfig,
+    get_auth_config,
+    get_registration_open,
+    get_users,
+)
 from docassist.auth.passwords import hash_password, verify_password
 from docassist.auth.tokens import TokenError, create_access_token, decode_access_token
 from docassist.auth.users import UserExistsError, UserRepository
@@ -126,3 +131,71 @@ def test_duplicate_username_raises_user_exists():
     repo.create("carol", "correct-horse-battery", "editor")
     with pytest.raises(UserExistsError):
         repo.create("CAROL", "another-long-password", "editor")
+
+
+GOOD_PASSWORD = "a-long-password-123"
+
+
+def test_register_creates_an_editor_who_can_log_in(api):
+    r = api.post(
+        "/auth/register", json={"username": "newbie", "password": GOOD_PASSWORD}
+    )
+    assert r.status_code == 201
+    assert r.json()["role"] == "editor"
+    assert set(r.json()) == {"id", "username", "role"}  # never a hash
+    login = api.post(
+        "/auth/login", data={"username": "newbie", "password": GOOD_PASSWORD}
+    )
+    assert login.status_code == 200
+
+
+def test_register_ignores_a_requested_role(api):
+    body = {"username": "sneaky", "password": GOOD_PASSWORD, "role": "admin"}
+    r = api.post("/auth/register", json=body)
+    assert r.status_code == 201
+    assert r.json()["role"] == "editor"
+
+
+def test_register_duplicate_username_gives_409(api):
+    api.post("/auth/register", json={"username": "dupe", "password": GOOD_PASSWORD})
+    r = api.post("/auth/register", json={"username": "DUPE", "password": GOOD_PASSWORD})
+    assert r.status_code == 409
+
+
+@pytest.mark.parametrize(
+    ("username", "password"),
+    [
+        ("ab", GOOD_PASSWORD),  # too short
+        ("bad name!", GOOD_PASSWORD),  # space and symbol
+        ("okname", "short"),  # weak password
+        ("okname", "x" * 129),  # too long
+    ],
+)
+def test_register_rejects_bad_input(api, username, password):
+    r = api.post("/auth/register", json={"username": username, "password": password})
+    assert r.status_code == 422
+
+
+def test_register_can_be_switched_off(api):
+    main.app.dependency_overrides[get_registration_open] = lambda: False
+    try:
+        r = api.post(
+            "/auth/register", json={"username": "late", "password": GOOD_PASSWORD}
+        )
+        assert r.status_code == 403
+    finally:
+        main.app.dependency_overrides.pop(get_registration_open)
+
+
+def test_editor_cannot_share_documents(api):
+    api.post("/auth/register", json={"username": "writer", "password": GOOD_PASSWORD})
+    login = api.post(
+        "/auth/login", data={"username": "writer", "password": GOOD_PASSWORD}
+    )
+    token = login.json()["access_token"]
+    r = api.post(
+        "/documents?shared=true",
+        headers={"Authorization": f"Bearer {token}"},
+        files={"file": ("a.pdf", b"%PDF-x", "application/pdf")},
+    )
+    assert r.status_code == 403

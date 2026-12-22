@@ -12,7 +12,13 @@ type Status =
   | { kind: "error"; message: string };
 
 /** The dashed "Add a document" card: pick a file, upload it, show progress. */
-export function UploadCard({ onUploaded }: { onUploaded?: (doc: DocumentItem) => void }) {
+export function UploadCard({
+  onUploaded,
+  canShare = false,
+}: {
+  onUploaded?: (doc: DocumentItem) => void;
+  canShare?: boolean;
+}) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [shared, setShared] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -28,7 +34,7 @@ export function UploadCard({ onUploaded }: { onUploaded?: (doc: DocumentItem) =>
     }
     setStatus({ kind: "busy", file: file.name });
     try {
-      const saved = await uploadDocument(file, shared);
+      const saved = await uploadDocument(file, canShare && shared);
       setStatus({ kind: "ok", file: saved.filename });
       onUploaded?.(saved);
     } catch (err) {
@@ -43,8 +49,9 @@ export function UploadCard({ onUploaded }: { onUploaded?: (doc: DocumentItem) =>
     <div className="flex flex-col gap-3 rounded-[18px] border-[1.5px] border-dashed border-[#bdb6af] bg-surface px-6 py-5">
       <div className="flex flex-wrap items-center gap-4">
         <div className="min-w-[220px] flex-1">
-          <p className="font-semibold">Add a document to ask about</p>
-          <p className="text-sm text-muted">PDF or Word files, up to {MAX_MB} MB. Private unless you share it.</p>
+          <p className="text-sm text-muted">
+            PDF or Word files, up to {MAX_MB} MB. {canShare ? "Private unless you share it." : "Private to your account."}
+          </p>
         </div>
         <button
           type="button"
@@ -65,10 +72,12 @@ export function UploadCard({ onUploaded }: { onUploaded?: (doc: DocumentItem) =>
         />
       </div>
 
-      <label className="flex w-fit cursor-pointer items-center gap-3 text-sm text-body">
-        <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} className="size-4 accent-ink" />
-        Share with everyone at my company
-      </label>
+      {canShare && (
+        <label className="flex w-fit cursor-pointer items-center gap-3 text-sm text-body">
+          <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} className="size-4 accent-ink" />
+          Share with every user
+        </label>
+      )}
 
       {status.kind === "busy" && (
         <div role="status" className="flex items-center gap-3 rounded-xl bg-soft px-4 py-3.5 text-[15px] text-body">

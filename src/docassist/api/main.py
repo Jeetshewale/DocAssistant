@@ -5,7 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, HTTPException, Query, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -172,6 +172,10 @@ def upload_document(
     max_bytes: UploadLimitDep,
     shared: bool = False,
 ):
+    if shared and user.role != "admin":
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "only admins can share documents with everyone"
+        )
     try:
         saved, original_name = save_upload(file, max_bytes, UPLOAD_DIR)
     except UploadRejected as exc:

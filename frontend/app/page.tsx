@@ -9,11 +9,11 @@ const STATS = [
   { value: "10/10", label: "eval questions answered correctly" },
   { value: "100%", label: "of answers cite their source" },
   { value: "2.3 s", label: "average time to an answer" },
-  { value: "176", label: "automated tests on every push" },
+  { value: "186", label: "automated tests on every push" },
 ];
 
 const STEPS = [
-  { n: "01", title: "Upload", text: "PDFs and Word files are split into passages and made searchable. You decide whether each file is private or shared." },
+  { n: "01", title: "Upload", text: "PDFs and Word files are split into passages and made searchable. You decide whether each file is private or shared. Your files are private to your account." },
   { n: "02", title: "Ask", text: "An agent searches only the documents you are allowed to see, and uses tools like a calculator when the answer needs maths." },
   { n: "03", title: "Verify", text: "Every citation is checked against the passages that were actually found. If the documents do not say it, DocAssist says so." },
 ];
@@ -40,8 +40,8 @@ export default function Landing() {
           <a href={REPO} className="hover:text-muted">GitHub</a>
         </nav>
         <div className="ml-auto flex gap-2">
-          <Link href="/login" className="flex h-11 items-center rounded-lg bg-card px-5 text-[15px] font-medium">Sign in</Link>
-          <Link href="/ask" className="flex h-11 items-center bg-ink px-5 text-[15px] font-medium text-paper">Try the demo</Link>
+          <Link href="/register" className="flex h-11 items-center rounded-lg bg-card px-5 text-[15px] font-medium">Sign in</Link>
+          <Link href="/ask" className="flex h-11 items-center bg-ink px-5 text-[15px] font-medium text-paper">Sign up</Link>
         </div>
       </header>
 
@@ -56,7 +56,7 @@ export default function Landing() {
               Upload policies and handbooks, ask in plain language, and get short answers where every fact cites its source.
             </p>
             <div className="flex flex-wrap gap-2.5">
-              <Link href="/ask" className="flex h-[52px] items-center bg-ink px-6 font-medium text-paper">↑ Upload a document</Link>
+              <Link href="/register" className="flex h-[52px] items-center bg-ink px-6 font-medium text-paper">↑ Upload a document</Link>
               <a href="#how" className="flex h-[52px] items-center rounded-lg bg-card px-6 font-medium">See how it works</a>
             </div>
           </div>
@@ -139,7 +139,7 @@ export default function Landing() {
           <h2 className="max-w-[820px] text-5xl leading-[1.05] font-medium tracking-[-0.04em] sm:text-[56px]">
             Stop searching PDFs. Start asking them.
           </h2>
-          <Link href="/ask" className="flex h-[52px] items-center bg-ink px-6 font-medium text-paper">Try the demo</Link>
+          <Link href="/register" className="flex h-[52px] items-center bg-ink px-6 font-medium text-paper">Sign up</Link>
         </section>
       </main>
 

@@ -46,6 +46,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     try {
       const body = await response.json();
       if (typeof body.detail === "string") message = body.detail;
+      else if (Array.isArray(body.detail) && typeof body.detail[0]?.msg === "string") message = body.detail[0].msg;
     } catch {
       // the error body wasn't JSON; keep the generic message
     }
@@ -63,6 +64,14 @@ export async function login(username: string, password: string): Promise<void> {
   });
   sessionStorage.setItem(TOKEN_KEY, data.access_token);
 }
+
+
+export const registerUser = (username: string, password: string) =>
+  request<Me>("/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
 
 export const getMe = () => request<Me>("/auth/me");
 
