@@ -10,7 +10,7 @@ from docassist.api import main
 from docassist.api.auth import AuthConfig, get_auth_config, get_users
 from docassist.auth.passwords import hash_password, verify_password
 from docassist.auth.tokens import TokenError, create_access_token, decode_access_token
-from docassist.auth.users import UserRepository
+from docassist.auth.users import UserExistsError, UserRepository
 
 SECRET = "x" * 40
 PASSWORD = "correct-horse-battery"
@@ -119,3 +119,10 @@ def test_viewer_cannot_upload(api):
         files={"file": ("a.pdf", b"%PDF-x", "application/pdf")},
     )
     assert response.status_code == 403
+
+
+def test_duplicate_username_raises_user_exists():
+    repo = _repo()
+    repo.create("carol", "correct-horse-battery", "editor")
+    with pytest.raises(UserExistsError):
+        repo.create("CAROL", "another-long-password", "editor")

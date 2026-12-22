@@ -13,6 +13,10 @@ ROLES = ("admin", "editor", "viewer")
 MIN_PASSWORD_LENGTH = 12
 
 
+class UserExistsError(ValueError):
+    """The username is already taken."""
+
+
 @dataclass(frozen=True)
 class User:
     id: int
@@ -47,7 +51,7 @@ class UserRepository:
             with self._sessions.begin() as session:
                 session.add(row)
         except IntegrityError:
-            raise ValueError(f"user {username!r} already exists") from None
+            raise UserExistsError(f"user {username!r} already exists") from None
         return _to_user(row)
 
     def get(self, user_id: int) -> User | None:
