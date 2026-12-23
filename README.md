@@ -4,13 +4,14 @@
 
 **Ask your documents questions and get short answers where every fact cites its page.**
 
-🌐 **Live demo:** https://doc-assistant-delta.vercel.app
-(sign in with the demo account shown on the Sign in page; the free server may take about a minute to wake up)
+🌐 **Live:** https://doc-assistant-delta.vercel.app
+Create a free account to try it. Your documents are private to your account. (The free server may take up to a minute to wake up.)
 
 ![DocAssist landing page](docs/screenshots/landing.png)
 
 ## What it does
-- **Upload** PDF or Word files. They are split into passages and embedded into Postgres with pgvector.
+- **Sign up** with a username and password. Every document is private to its owner.
+- **Upload** PDF or Word files, including text inside tables. They are split into passages and embedded into Postgres with pgvector.
 - **Ask** in plain language. An agent searches only the documents you are allowed to see, and uses tools such as a calculator when needed.
 - **Verify.** Every answer cites `[file p.N]`, and citations are checked against the passages that were actually retrieved. If the documents do not say it, the agent says *"I couldn't find that in the documents."*
 
@@ -39,10 +40,11 @@ The agent loop, tool registry, skills loader, guardrails, tracing and evals are 
 | **RAG** | PDF/DOCX parsing with page numbers, overlapping chunks, Gemini embeddings, cosine search in pgvector |
 | **Multi-backend** | Gemini or any OpenAI-compatible model (e.g. Ollama), Gemini or local embeddings, SQLite or Postgres, all behind interfaces with contract tests |
 | **Extensibility** | a tool registry with auto-discovery, an MCP server and client, and skills (`SKILL.md`) with progressive disclosure |
-| **Auth** | argon2 passwords, short-lived JWTs, roles (admin, editor, viewer), per-tool permissions, and per-document access enforced inside the SQL query |
+| **Auth** | sign-up and login, argon2 passwords, short-lived JWTs, roles (admin, editor, viewer), per-document access enforced inside the SQL query, admin-only sharing |
 | **Guardrails** | prompt-injection checks, untrusted-document tagging, PII masking (Presidio), citation verification, a canary token, a tool-call budget |
 | **Learning** | per-step tracing, 👍/👎 feedback linked to traces, user-controlled memory, and an eval suite |
 | **Production** | daily question limits, safe uploads (type by magic bytes, size, file name), CORS, health checks, CI on every push |
+| **Operations** | uptime monitoring with alerts, database connections checked before use, an off switch for sign-ups |
 
 ## Security: enforced in code, not in prompts
 | Threat | Defence |
@@ -53,6 +55,10 @@ The agent loop, tool registry, skills loader, guardrails, tracing and evals are 
 | Personal data reaching the model or logs | emails, phone and card numbers are masked first |
 | Abuse and runaway costs | per-user daily limits checked before any model call |
 | Fake or huge uploads | magic-byte type check, streamed size limit, safe file names, files deleted after ingest |
+| Choosing your own role at sign-up | the role is fixed in code; a test sends `"role": "admin"` and proves it is ignored |
+| A stranger pushing content to every user | only admins can share documents; everyone else gets 403 |
+| Password hashes leaking into logs | SQL parameters are hidden from error messages |
+| Account takeover after deactivation | the user is re-read on every request, so a disabled account is locked out at once |
 
 ## Evals: measured, not guessed
 A fixed set of questions with expected facts and sources is scored for correctness, retrieval and citations.
@@ -66,9 +72,16 @@ A fixed set of questions with expected facts and sources is scored for correctne
 What the evals taught me: the first run exposed that the eval runner built the agent differently from the API, so one shared builder now serves the CLI, the API and the evals. When both `top_k` settings scored 100%, that showed the eval set was too easy, so multi-step questions were added.
 
 ## Testing and CI
-- **176 tests** (pytest) and Ruff on every push, with Postgres + pgvector running in CI
+- **187 tests** (pytest) and Ruff on every push, with Postgres + pgvector running in CI
 - the front end is linted and built in CI too
 - the first CI run caught two bugs that never appeared on Windows: backslash file names on Linux, and a test that depended on environment variables
+
+## Lessons from running it for real users
+Real users found bugs my tests and local setup never showed:
+- **A shared demo account leaked data.** Everyone who used the demo saw each other's documents, because to the app they were one user. I replaced it with sign-up, so each person gets a private account.
+- **Word tables were silently skipped.** The parser read paragraphs only, so facts inside tables never reached the database. A test document exposed it; the parser now reads the document body in order, including tables and page breaks, and a regression test keeps it fixed.
+- **The serverless database closed idle connections.** Neon suspends after a few minutes of inactivity, and the next request crashed. The browser reported it as a CORS error; the server logs showed the real cause. Connections are now checked before use.
+- **Password hashing was too slow for a 0.1-CPU server.** The default Argon2 settings were tuned for bigger machines. I moved to OWASP's recommended minimum, which is still secure and much faster there.
 
 ## Tech stack
 Python 3.12 · uv · FastAPI · Pydantic v2 · SQLAlchemy 2 · Alembic · Postgres + pgvector · Gemini (`google-genai`) · Presidio · MCP Python SDK · PyJWT · argon2 · pytest · Ruff · GitHub Actions · Next.js · TypeScript · Tailwind CSS · Render · Vercel · Neon
@@ -103,6 +116,7 @@ uv run python -m docassist.evals.run --label local --top-k 4
 ```
 
 ## Limitations
-- The free hosting sleeps when idle, so the first request can take about a minute.
-- The demo account is shared, so visitors can see each other's uploads. Please do not upload private documents.
-- The Gemini free tier limits requests per minute and per day, so the API enforces a per-user daily limit.
+- The free hosting can sleep; an uptime monitor keeps it awake, but the first request after a restart can still take about a minute.
+- Word files have no fixed pages, so Word citations follow manual page breaks. PDFs cite exact pages.
+- Scanned PDFs (images of text) are not supported yet; there is no OCR.
+- The Gemini free tier limits requests per minute and per day, so each user has a daily question limit.
